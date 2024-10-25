@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import java.util.Set;
 
-import javax.xml.bind.JAXBException;
+//import javax.xml.bind.JAXBException;
 
 import org.vamdc.dictionary.Restrictable;
 import org.vamdc.registry.client.Registry;
@@ -20,7 +20,7 @@ import edu.oswego.cs.dl.util.concurrent.BoundedPriorityQueue;
 import net.ivoa.xml.voresource.v1.Contact;
 import net.ivoa.xml.voresource.v1.Content;
 import net.ivoa.xml.voresource.v1.Resource;
-import shaded.parquet.it.unimi.dsi.fastutil.doubles.AbstractDouble2IntFunction;
+//import shaded.parquet.it.unimi.dsi.fastutil.doubles.AbstractDouble2IntFunction;
 import uk.ac.starlink.splat.data.ssldm.PhysicalQuantity;
 import uk.ac.starlink.splat.data.ssldm.SpectralLine;
 import uk.ac.starlink.splat.vo.SSAPRegResource;
@@ -132,12 +132,7 @@ public class VAMDCLib {
         try {
             xsams = new XSAMSParser(inps); 
             
-        } catch (JAXBException e) {
-          //  logger.info( "JAXBException: "+e.getMessage());
-           // e.printStackTrace();
-            inps.close();
-            throw e;
-        }
+        } 
         catch (Exception e) {
             logger.info( "Exception: "+e.getMessage());
            // e.printStackTrace();
