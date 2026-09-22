@@ -33,14 +33,17 @@ class XpSpectrumSampler {
     private final double[] bpMerge_;
     private final double[] rpMerge_;
 
+    private static final Logger logger_ =
+        Logger.getLogger( "uk.ac.starlink.ttools.func" );
+
     /** Instance for DR3 spectra. */
     public static final XpSpectrumSampler DR3 = createDr3Sampler();
 
+    /** Instance for DR4 spectra. */
+    public static final XpSpectrumSampler DR4 = createDr4Sampler();
+
     /** Non-working instance. */
     public static final XpSpectrumSampler DUMMY = createDummySampler();
-
-    private static final Logger logger_ =
-        Logger.getLogger( "uk.ac.starlink.ttools.func" );
 
     /**
      * Constructor.
@@ -433,6 +436,25 @@ class XpSpectrumSampler {
         catch ( IOException e ) {
             logger_.log( Level.SEVERE,
                          "Failed to load Gaia DR3 XP coefficients", e );
+            return createDummySampler();
+        }
+    }
+
+    /**
+     * Returns an instance for working with Gaia DR4 data.
+     *
+     * @return  Gaia DR4 instance
+     */
+    private static XpSpectrumSampler createDr4Sampler() {
+        Class<?> clazz = XpSpectrumSampler.class;
+        URL samplingUrl = clazz.getResource( "XpSampling-dr4.csv" );
+        URL mergeUrl = clazz.getResource( "XpMerge-dr4.csv" );
+        try {
+            return createSampler( samplingUrl, mergeUrl );
+        }
+        catch ( IOException e ) {
+            logger_.log( Level.SEVERE,
+                         "Failed to load Gaia DR4 XP coefficients", e );
             return createDummySampler();
         }
     }
