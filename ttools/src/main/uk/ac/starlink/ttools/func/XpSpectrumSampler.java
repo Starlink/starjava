@@ -138,30 +138,59 @@ class XpSpectrumSampler {
     public double[] xpSampleFluxes( double[] bpCoeffs, double[] rpCoeffs ) {
 
         /* Validate inputs. */
-        if ( bpCoeffs == null || bpCoeffs.length != nBaseBp_ ||
-             rpCoeffs == null || rpCoeffs.length != nBaseRp_ ) {
+        Status bpStatus = Status.arrayStatus( bpCoeffs, nBaseBp_ );
+        Status rpStatus = Status.arrayStatus( rpCoeffs, nBaseRp_ );
+        if ( bpStatus == Status.BAD || rpStatus == Status.BAD ) {
+            return null;
+        }
+        boolean hasBp = bpStatus == Status.PRESENT;
+        boolean hasRp = rpStatus == Status.PRESENT;
+        if ( ! ( hasBp || hasRp ) ) {
             return null;
         }
 
+        /* Calculate fluxes. */
         double[] sampled = new double[ nSample_ ];
         for ( int is = 0; is < nSample_; is++ ) {
 
             /* Resample coefficient to wavelength basis,
              * Montegriffo et al. eq (34). */
-            double[] bpRow = bpMatrix_[ is ];
-            double[] rpRow = rpMatrix_[ is ];
             double bpSample = 0;
-            double rpSample = 0;
-            for ( int ib = 0; ib < nBaseBp_; ib++ ) {
-                bpSample += bpCoeffs[ ib ] * bpRow[ ib ];
+            if ( hasBp ) {
+                double[] bpRow = bpMatrix_[ is ];
+                for ( int ib = 0; ib < nBaseBp_; ib++ ) {
+                    bpSample += bpCoeffs[ ib ] * bpRow[ ib ];
+                }
             }
-            for ( int ib = 0; ib < nBaseRp_; ib++ ) {
-                rpSample += rpCoeffs[ ib ] * rpRow[ ib ];
+            double rpSample = 0;
+            if ( hasRp ) {
+                double[] rpRow = rpMatrix_[ is ];
+                for ( int ib = 0; ib < nBaseRp_; ib++ ) {
+                    rpSample += rpCoeffs[ ib ] * rpRow[ ib ];
+                }
             }
 
-            /* Merge BP and RP. */
-            sampled[ is ] = bpSample * bpMerge_[ is ]
-                          + rpSample * rpMerge_[ is ];
+            /* Merge BP and RP.  This looks a bit strange, but it
+             * generates the test data results supplied by CU5.
+             * If both BP and RP are present, combine them using the
+             * supplied merge coefficients;
+             * if only one is present and it has a non-zero contribution
+             * to the grid point, use that;
+             * if no input has a non-zero contribution at this grid point,
+             * the result is NaN. */
+            double bpFactor = hasRp || bpMerge_[ is ] == 0 ? bpMerge_[ is ] : 1;
+            double rpFactor = hasBp || rpMerge_[ is ] == 0 ? rpMerge_[ is ] : 1;
+            double sample = 0;
+            boolean hasData = false;
+            if ( hasBp && bpFactor != 0 ) {
+                sample += bpSample * bpFactor;
+                hasData = true;
+            }
+            if ( hasRp && rpFactor != 0 ) {
+                sample += rpSample * rpFactor;
+                hasData = true;
+            }
+            sampled[ is ] = hasData ? sample : Double.NaN;
         }
         return sampled;
     }
@@ -195,37 +224,66 @@ class XpSpectrumSampler {
         /* Validate inputs. */
         int nCorrSubdiagBp = nBaseBp_ * ( nBaseBp_ - 1 ) / 2;
         int nCorrSubdiagRp = nBaseRp_ * ( nBaseRp_ - 1 ) / 2;
-        if ( bpCoeffErrs == null || bpCoeffErrs.length != nBaseBp_ ||
-             rpCoeffErrs == null || rpCoeffErrs.length != nBaseRp_ ||
-             bpCoeffCorrsSubdiag == null ||
-             bpCoeffCorrsSubdiag.length != nCorrSubdiagBp ||
-             rpCoeffCorrsSubdiag == null ||
-             rpCoeffCorrsSubdiag.length != nCorrSubdiagRp ) {
+        Status bpErrStatus = Status.arrayStatus( bpCoeffErrs, nBaseBp_ );
+        Status rpErrStatus = Status.arrayStatus( rpCoeffErrs, nBaseRp_ );
+        Status bpCorrStatus = Status.arrayStatus( bpCoeffCorrsSubdiag,
+                                                  nCorrSubdiagBp );
+        Status rpCorrStatus = Status.arrayStatus( rpCoeffCorrsSubdiag,
+                                                  nCorrSubdiagRp );
+        if ( bpErrStatus == Status.BAD || bpCorrStatus == Status.BAD ||
+             rpErrStatus == Status.BAD || rpCorrStatus == Status.BAD ) {
+            return null;
+        }
+        boolean hasBp = bpErrStatus == Status.PRESENT &&
+                        bpCorrStatus == Status.PRESENT;
+        boolean hasRp = rpErrStatus == Status.PRESENT &&
+                        rpCorrStatus == Status.PRESENT;
+        if ( ! ( hasBp || hasRp ) ) {
             return null;
         }
 
         /* Prepare square covariance matrices from subdiagonal correlation
-         * matrices. */
-        double[][] bpCoeffCovars =
-            toCovariance( nBaseBp_, bpCoeffCorrsSubdiag, bpCoeffErrs );
-        double[][] rpCoeffCovars =
-            toCovariance( nBaseRp_, rpCoeffCorrsSubdiag, rpCoeffErrs );
-
-        /* Resample coefficient to wavelength basis and retrieve the
-         * leading diagonal to get errors in the new basis -
+         * matrices, then resample coefficient to wavelength basis
+         * and retrieve the leading diagonal to get errors in the new basis -
          * Montegriffo et al. eq (37). */
-        double[] bpFluxVariances =
-            congruenceLeadingDiagonal( bpMatrix_, bpCoeffCovars );
-        double[] rpFluxVariances =
-            congruenceLeadingDiagonal( rpMatrix_, rpCoeffCovars );
+        final double[] bpFluxVariances;
+        if ( hasBp ) {
+            double[][] bpCoeffCovars =
+                toCovariance( nBaseBp_, bpCoeffCorrsSubdiag, bpCoeffErrs );
+            bpFluxVariances =
+                congruenceLeadingDiagonal( bpMatrix_, bpCoeffCovars );
+        }
+        else {
+            bpFluxVariances = null;
+        }
+        final double[] rpFluxVariances;
+        if ( hasRp ) {
+            double[][] rpCoeffCovars =
+                toCovariance( nBaseRp_, rpCoeffCorrsSubdiag, rpCoeffErrs );
+            rpFluxVariances =
+                congruenceLeadingDiagonal( rpMatrix_, rpCoeffCovars );
+        }
+        else {
+            rpFluxVariances = null;
+        }
 
         /* Merge BP and RP errors in quadrature. */
         float[] fluxErrs = new float[ nSample_ ];
         for ( int is = 0; is < nSample_; is++ ) {
-            double fluxVar =
-                bpFluxVariances[ is ] * bpMerge_[ is ] * bpMerge_[ is ] +
-                rpFluxVariances[ is ] * rpMerge_[ is ] * rpMerge_[ is ];
-            fluxErrs[ is ] = (float) Math.sqrt( fluxVar );
+            double bpFactor = hasRp || bpMerge_[ is ] == 0 ? bpMerge_[ is ] : 1;
+            double rpFactor = hasBp || rpMerge_[ is ] == 0 ? rpMerge_[ is ] : 1;
+            double fluxVar = 0;
+            boolean hasData = false;
+            if ( hasBp && bpFactor != 0 ) {
+                fluxVar += bpFluxVariances[ is ] * bpFactor * bpFactor;
+                hasData = true;
+            }
+            if ( hasRp && rpFactor != 0 ) {
+                fluxVar += rpFluxVariances[ is ] * rpFactor * rpFactor;
+                hasData = true;
+            }
+            fluxErrs[ is ] = hasData ? (float) Math.sqrt( fluxVar )
+                                     : Float.NaN;
         }
         return fluxErrs;
     }
@@ -418,5 +476,90 @@ class XpSpectrumSampler {
         return new XpSpectrumSampler( solutionId, nBaseBp, nBaseRp,
                                       nSample, wavelengths,
                                       bpMatrix, rpMatrix, bpMerge, rpMerge );
+    }
+
+    /**
+     * Indicates the status of input array data.
+     */
+    private enum Status {
+
+        /** Apparently genuine data. */
+        PRESENT,
+
+        /** Apparently a placeholder indicating missing data. */
+        ABSENT,
+
+        /** Apparently garbage in. */
+        BAD;
+
+        /**
+         * Returns the status of a double array with a given required length.
+         *
+         * @param  array  input array
+         * @param  n      expected length of input array
+         * @return  data status of input array
+         */
+        public static Status arrayStatus( double[] array, int n ) {
+            if ( array == null || array.length == 0 ) {
+                return Status.ABSENT;
+            }
+            else if ( array.length != n ) {
+                return Status.BAD;
+            }
+            else if ( array[ 0 ] == 0 ) {
+                for ( int i = 1; i < n; i++ ) {
+                    if ( array[ i ] != 0 ) {
+                        return Status.PRESENT;
+                    }
+                }
+                return Status.ABSENT;  // array is all zeros
+            }
+            else if ( Double.isNaN( array[ 0 ] ) ) {
+                for ( int i = 1; i < n; i++ ) {
+                    if ( ! Double.isNaN( array[ i ] ) ) {
+                        return Status.PRESENT;
+                    }
+                }
+                return Status.ABSENT;  // array is all NaNs
+            }
+            else {
+                return Status.PRESENT;
+            }
+        }
+
+        /**
+         * Returns the status of a float array with a given required length.
+         *
+         * @param  array  input array
+         * @param  n      expected length of input array
+         * @return  data status of input array
+         */
+        public static Status arrayStatus( float[] array, int n ) {
+            if ( array == null || array.length == 0 ) {
+                return Status.ABSENT;
+            }
+            else if ( array.length != n ) {
+                return Status.BAD;
+            }
+            else if ( array[ 0 ] == 0 ) {
+                for ( int i = 1; i < n; i++ ) {
+                    if ( array[ i ] != 0 ) {
+                        return Status.PRESENT;
+                    }
+                }
+                return Status.ABSENT;  // array is all zeros
+            }
+            else if ( Float.isNaN( array[ 0 ] ) ) {
+                for ( int i = 1; i < n; i++ ) {
+                    if ( ! Float.isNaN( array[ i ] ) ) {
+                        return Status.PRESENT;
+                    }
+                }
+                return Status.ABSENT;  // array is all NaNs
+            }
+            else {
+                return Status.PRESENT;
+            }
+        }
     }
 }
