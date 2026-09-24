@@ -103,20 +103,30 @@ import uk.ac.starlink.ttools.plot.Matrices;
  * wavelength grid so that for instance a wavelength/flux graph can
  * be visualised.  At Gaia DR3 such "sampled" spectra were available
  * from the archive sampled onto a default 343-point wavelength grid
- * for some of the sources with XP spectra only.  At DR4 only
- * continuous spectra are supplied.
+ * for some of the sources with XP spectra only.
+ * At DR4 only continuous mean spectra are supplied
+ * (note these functions do not apply to the epoch spectra).
  * Some constants and functions here are supplied to perform this sampling:
  * <pre>
  *    XP_SAMPLED_WAVELENGTHS_DR3 
+ *    XP_SAMPLED_WAVELENGTHS_DR4
  *    xpSampledFluxesDr3(bpCoeffs, rpCoeffs)
  *    xpSampledErrorsDr3(bpCoeffErrs, bpCoeffCorrs, rpCoeffErrs, rpCoeffCorrs)
+ *    xpSampledFluxesDr4(bpCoeffs, rpCoeffs)
+ *    xpSampledErrorsDr4(bpCoeffErrs, bpCoeffCorrs, rpCoeffErrs, rpCoeffCorrs)
  * </pre>
  * These functions use the coefficients and algorithms from
  * Montegriffo et al., <em>"Gaia Data Release 3: External calibration
  * of BP/RP low-resolution spectroscopic data"</em>,
  * A&amp;A 674, A3 (2023)
  * <a href="https://ui.adsabs.harvard.edu/abs/2023A%26A...674A...3M"
- *                                           >2023A&amp;A...674A...3M</a>.
+ *                                           >2023A&amp;A...674A...3M</a> (DR3)
+ * and
+ * Montegriffo et al., <em>"Gaia Data Release 4: External calibration
+ * of BP/RP low-resolution spectroscopic data"</em>,
+ * <a href="https://arxiv.org/abs/2612.03817">arXiv:2612.03817</a> (DR4).
+ * In the case of DR4 the sampling is done using the Hard Quenching
+ * regularisation.
  * Note that these manipulations and much more flexible ones can also
  * be performed using the
  * <a href="https://gaia-dpci.github.io/GaiaXPy-website/">GaiaXPy</a> package.
@@ -208,6 +218,10 @@ public class Gaia {
     /** Wavelength grid (nm) for default sampling of Gaia DR3 XP spectra. */
     public static final double[] XP_SAMPLED_WAVELENGTHS_DR3 =
         XpSpectrumSampler.DR3.getWavelengths();
+
+    /** Wavelength grid (nm) for default sampling of Gaia DR4 XP spectra. */
+    public static final double[] XP_SAMPLED_WAVELENGTHS_DR4 =
+        XpSpectrumSampler.DR4.getWavelengths();
 
     private static final double RVNORM = AU_YRKMS;
     private static final double RVNORM1 = 1.0 / RVNORM;
@@ -913,6 +927,13 @@ public class Gaia {
      * The wavelength grid has 343 elements and is given by the constant
      * <code>XP_SAMPLED_WAVELENGTHS_DR3</code>.
      *
+     * <p>See Montegriffo et al.,
+     * <em>"Gaia Data Release 3: External calibration
+     * of BP/RP low-resolution spectroscopic data"</em>,
+     * A&amp;A 674, A3 (2023)
+     * <a href="https://ui.adsabs.harvard.edu/abs/2023A%26A...674A...3M"
+     *                                           >2023A&amp;A...674A...3M</a>.
+     *
      * @example <code>xpSampledFluxesDr3(bp_coefficients,
      *                                   rp_coefficients)</code>
      *
@@ -934,6 +955,13 @@ public class Gaia {
      * to flux errors at each point on the default wavelength grid.
      * The wavelength grid has 343 elements and is given by the constant
      * <code>XP_SAMPLED_WAVELENGTHS_DR3</code>.
+     *
+     * <p>See Montegriffo et al.,
+     * <em>"Gaia Data Release 3: External calibration
+     * of BP/RP low-resolution spectroscopic data"</em>,
+     * A&amp;A 674, A3 (2023)
+     * <a href="https://ui.adsabs.harvard.edu/abs/2023A%26A...674A...3M"
+     *                                           >2023A&amp;A...674A...3M</a>.
      *
      * @example  <code>xpSampledErrorsDr3(bp_coefficient_errors,
      *                                    bp_coefficient_correlations,
@@ -961,6 +989,82 @@ public class Gaia {
                                               float[] rpCoeffErrs,
                                               float[] rpCoeffCorrs ) {
         return XpSpectrumSampler.DR3
+              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
+                                   rpCoeffErrs, rpCoeffCorrs );
+    }
+
+    /**
+     * Converts Gaia DR4 XP continuous mean spectra to sampled spectra,
+     * sampled onto the default wavelength grid.
+     * The wavelength grid has 343 elements and is given by the constant
+     * <code>XP_SAMPLED_WAVELENGTHS_DR4</code>.
+     *
+     * <p>Note this function is not applicable to the epoch spectra.
+     *
+     * <p>See Montegriffo et al.,
+     * <em>"Gaia Data Release 4: External calibration
+     * of BP/RP low-resolution spectroscopic data"</em>,
+     * <a href="https://arxiv.org/abs/2612.03817">arXiv:2612.03817</a>.
+     * The sampling is done using the Hard Quenching regularisation
+     * described in that paper.
+     *
+     * @example <code>xpSampledFluxesDr4(bp_coefficients,
+     *                                   rp_coefficients)</code>
+     *
+     * @param  bpCoeffs  51-element array of continuous BP spectral
+     *                   coefficients, available from Gaia archive DataLink
+     *                   files as <code>bp_coefficients</code>
+     * @param  rpCoeffs  55-element array of continuous RP spectral
+     *                   coefficients, available from Gaia archive DataLink
+     *                   files as <code>rp_coefficients</code>
+     * @return  343-element sampled flux array (W.m**-2.nm**-1)
+     */
+    public static double[] xpSampledFluxesDr4( double[] bpCoeffs,
+                                               double[] rpCoeffs ) {
+        return XpSpectrumSampler.DR4.xpSampleFluxes( bpCoeffs, rpCoeffs );
+    }
+
+    /**
+     * Converts Gaia DR4 XP continuous mean spectrum
+     * flux errors and correlations
+     * to flux errors at each point on the default wavelength grid.
+     * The wavelength grid has 343 elements and is given by the constant
+     * <code>XP_SAMPLED_WAVELENGTHS_DR4</code>.
+     *
+     * <p>Note this function is not applicable to the epoch spectra.
+     *
+     * <p>See Montegriffo et al.,
+     * <em>"Gaia Data Release 4: External calibration
+     * of BP/RP low-resolution spectroscopic data"</em>,
+     * <a href="https://arxiv.org/abs/2612.03817">arXiv:2612.03817</a>.
+     * The sampling is done using the Hard Quenching regularisation
+     *
+     * @example  <code>xpSampledErrorsDr4(bp_coefficient_errors,
+     *                                    bp_coefficient_correlations,
+     *                                    rp_coefficient_errors,
+     *                                    rp_coefficient_correlations)</code>
+     *
+     * @param  bpCoeffErrs 51-element array of continuous BP coefficient errors,
+     *                     available from Gaia archive DataLink files as
+     *                     <code>bp_coefficient_errors</code>
+     * @param  bpCoeffCorrs 1275-element array giving continuous BP
+     *                      coefficient correlation matrix,
+     *                      available from Gaia archive DataLink files as
+     *                      <code>bp_coefficient_correlations</code>
+     * @param  rpCoeffErrs 55-element array of continuous RP coefficient errors,
+     *                     available from Gaia archive DataLink files as
+     *                     <code>rp_coefficient_errors</code>
+     * @param  rpCoeffCorrs 1485-element array giving continuous RP
+     *                      coefficient correlation matrix,
+     *                      available from Gaia archive DataLink files as
+     *                      <code>rp_coefficient_correlations</code>
+     * @return  343-element array of sampled flux errors (W.m**-2.nm**-1)
+     */
+    public static float[] xpSampledErrorsDr4( float[] bpCoeffErrs,
+                                              float[] bpCoeffCorrs,
+                                              float[] rpCoeffErrs,
+                                              float[] rpCoeffCorrs ) {
+        return XpSpectrumSampler.DR4
               .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
                                    rpCoeffErrs, rpCoeffCorrs );
     }

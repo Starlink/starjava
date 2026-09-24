@@ -123,6 +123,12 @@ public class XpTest extends TestCase {
         float[] xpErrCalc =
             sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
                                         rpCoeffErrs, rpCoeffCorrs );
+        assertArrayEquals( wavelengths, Gaia.XP_SAMPLED_WAVELENGTHS_DR4 );
+        assertArrayEquals( xpCalc,
+                           Gaia.xpSampledFluxesDr4( bpCoeffs, rpCoeffs ) );
+        assertArrayEquals( xpErrCalc,
+                           Gaia.xpSampledErrorsDr4(bpCoeffErrs, bpCoeffCorrs,
+                                                   rpCoeffErrs, rpCoeffCorrs));
         int ng = wavelengths.length;
         assertEquals( ng, xpCalc.length );
         assertEquals( ng, xpErrCalc.length );

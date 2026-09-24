@@ -35502,6 +35502,12 @@ introduced since the last version:
     <li>Upgrade JSAMP to 1.3.10.  This fixes some SAMP problems 
         encountered when user home directories contain certain 
         non-alphanumeric characters such as spaces.</li>
+    <li>New functions <code>xpSampledFluxesDr4</code>,
+                      <code>xpSampledErrorsDr4</code>,
+                      <code>XP_SAMPLED_WAVELENGTHS_DR4</code>
+        in class <ref id="Gaia">Gaia</ref>
+        for converting Gaia DR4 BP/RP mean spectra
+        from continuous to sampled form.</li>
     </ul>
     </p></dd>
 
