@@ -76,6 +76,13 @@ public class XpTest extends TestCase {
             }
         }
         assertEquals( wavelengths.length, irow );
+
+        // Fails because BP base count differs between DR3 (55) and DR4 (51)
+        XpSpectrumSampler wrongSampler = XpSpectrumSampler.DR4;
+        assertNull( wrongSampler.xpSampleFluxes( bpCoeffs, rpCoeffs ) );
+        assertNull( wrongSampler
+                   .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
+                                        rpCoeffErrs, rpCoeffCorrs ) );
     }
 
     public void testSampleDr4() throws IOException {
@@ -136,6 +143,13 @@ public class XpTest extends TestCase {
             assertRelEquals( fluxes[ ig ], xpCalc[ ig ], 1e-10 );
             assertRelEquals( fluxErrs[ ig ], xpErrCalc[ ig ], 1e-7 );
         }
+
+        // Fails because BP base count differs between DR3 (55) and DR4 (51)
+        XpSpectrumSampler wrongSampler = XpSpectrumSampler.DR3;
+        assertNull( wrongSampler.xpSampleFluxes( bpCoeffs, rpCoeffs ) );
+        assertNull( wrongSampler
+                   .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
+                                        rpCoeffErrs, rpCoeffCorrs ) );
     }
 
     public void testSamplesDr4() throws IOException {
