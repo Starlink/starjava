@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.net.URL;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.DoubleStream;
 
 /**
  * Converts Gaia continuous BP and RP spectra to XP sampled spectra.
@@ -51,9 +52,11 @@ class XpSpectrumSampler {
      * @param   wavelengths  nSample-element array giving sampled
      *                       wavelength grid coordinates (nm)
      * @param   bpMatrix   matrix[nSample][nBase] giving inverted bases for BP
-     *                     sampled onto the default grid
+     *                     sampled onto the default grid;
+     *                     null elements indicate a row of zeros
      * @param   rpMatrix   matrix[nSample][nBase] giving inverted bases for RP
-     *                     sampled onto the default grid
+     *                     sampled onto the default grid;
+     *                     null elements indicate a row of zeros
      * @param   bpMerge   nSample-element array giving weights of BP elements
      *                    sampled onto the default grid
      * @param   rpMerge   nSample-element array giving weights of BP elements
@@ -158,15 +161,19 @@ class XpSpectrumSampler {
             double bpSample = 0;
             if ( hasBp ) {
                 double[] bpRow = bpMatrix_[ is ];
-                for ( int ib = 0; ib < nBaseBp_; ib++ ) {
-                    bpSample += bpCoeffs[ ib ] * bpRow[ ib ];
+                if ( bpRow != null ) {
+                    for ( int ib = 0; ib < nBaseBp_; ib++ ) {
+                        bpSample += bpCoeffs[ ib ] * bpRow[ ib ];
+                    }
                 }
             }
             double rpSample = 0;
             if ( hasRp ) {
                 double[] rpRow = rpMatrix_[ is ];
-                for ( int ib = 0; ib < nBaseRp_; ib++ ) {
-                    rpSample += rpCoeffs[ ib ] * rpRow[ ib ];
+                if ( rpRow != null ) {
+                    for ( int ib = 0; ib < nBaseRp_; ib++ ) {
+                        rpSample += rpCoeffs[ ib ] * rpRow[ ib ];
+                    }
                 }
             }
 
@@ -321,7 +328,10 @@ class XpSpectrumSampler {
      * A * B * A^T for a square matrix B, and then returning the
      * leading diagonal of the result.
      *
-     * @param   a  n*m matrix A
+     * <p>If any element of the first supplied array is null,
+     * it is assumed equivalent to a row of zeros.
+     *
+     * @param   a  n*m matrix A, may contain nulls to indicate a row of zeros
      * @param   b  n*n matrix B
      * @return  m-element vector giving leading diagonal of A*B*A^T
      */
@@ -331,16 +341,20 @@ class XpSpectrumSampler {
         int n = b.length;
         double[][] left = new double[ m ][ n ];
         for ( int i = 0; i < m; i++ ) {
-            for ( int j = 0; j < n ; j++ ) {
-                for ( int k = 0; k < n; k++ ) {
-                    left[ i ][ j ] += a[ i ][ k ] * b[ k ][ j ];
+            if ( a[ i ] != null ) {
+                for ( int j = 0; j < n ; j++ ) {
+                    for ( int k = 0; k < n; k++ ) {
+                        left[ i ][ j ] += a[ i ][ k ] * b[ k ][ j ];
+                    }
                 }
             }
         }
         double[] diag = new double[ m ];
         for ( int ij = 0; ij < m; ij++ ) {
-            for ( int k = 0; k < n; k++ ) {
-                diag[ ij ] += left[ ij ][ k ] * a[ ij ][ k ];
+            if ( a[ ij ] != null ) {
+                for ( int k = 0; k < n; k++ ) {
+                    diag[ ij ] += left[ ij ][ k ] * a[ ij ][ k ];
+                }
             }
         }
         return diag;
@@ -379,6 +393,18 @@ class XpSpectrumSampler {
             values[ i ] = Double.parseDouble( fields[ i ] );
         }
         return values;
+    }
+
+    /**
+     * Given an array, returns the input array if that array has any
+     * non-zero elements, otherwise returns null.
+     *
+     * @param   array  input array
+     * @return   null iff input is all zeros, input array otherwise
+     */
+    private static double[] zerosToNull( double[] array ) {
+        return DoubleStream.of( array )
+                           .allMatch( d -> d == 0.0 ) ? null : array;
     }
 
     /**
@@ -440,11 +466,13 @@ class XpSpectrumSampler {
             nBaseRp = Integer.parseInt( fields0[ 3 ] );
             bpMatrix = new double[ nSample ][];
             for ( int is = 0; is < nSample; is++ ) {
-                bpMatrix[ is ] = readDoubles( sIn.readLine(), nBaseBp );
+                bpMatrix[ is ] =
+                   zerosToNull( readDoubles( sIn.readLine(), nBaseBp ) );
             }
             rpMatrix = new double[ nSample ][];
             for ( int is = 0; is < nSample; is++ ) {
-                rpMatrix[ is ] = readDoubles( sIn.readLine(), nBaseRp );
+                rpMatrix[ is ] =
+                    zerosToNull( readDoubles( sIn.readLine(), nBaseRp ) );
             }
         }
         catch ( RuntimeException e ) {
