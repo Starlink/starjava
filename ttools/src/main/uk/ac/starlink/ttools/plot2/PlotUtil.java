@@ -49,7 +49,6 @@ import uk.ac.starlink.util.SplitCollector;
  */
 public class PlotUtil {
 
-    private static Boolean dfltAntialias_;
     private static final DecimalFormatSymbols UK_SYMBOLS =
         DecimalFormatSymbols.getInstance( Locale.UK );
     private static final Logger logger_ =
@@ -178,37 +177,15 @@ public class PlotUtil {
 
     /**
      * Indicates whether antialiasing of text is turned on or off by
-     * default.  There are a few considerations here.  Text generally
-     * looks nicer antialiased, but it is noticeably slower to paint. 
-     * Furthermore, there is a serious bug in OSX Java text rendering
-     * (java 1.7+?) that means un-antialiased characters in non-horizontal
-     * strings are drawn in the wrong order or wrong places or something
-     * (text drawn vertically has the letters sdrawkcab, anyway);
-     * painting it with antialiasing turned on works round this for
-     * some reason.
+     * default.  Text generally looks nicer antialiased, but it is
+     * noticeably slower to paint. 
      *
-     * <p>So the current policy is to set the default true for OSX,
-     * and false for other platforms.
+     * <p>The current policy is to set the default false.
      *
-     * @return   default antialiasing for potentially non-horizontal text
+     * @return   default antialiasing for text
      */
-    public synchronized static boolean getDefaultTextAntialiasing() {
-        if ( dfltAntialias_ == null ) {
-            String os;
-            try {
-                os = System.getProperty( "os.name" );
-            }
-            catch ( SecurityException e ) {
-                os = "?";
-            }
-            boolean isMac = os != null
-                         && ( os.toLowerCase().indexOf( "macos" ) >= 0 ||
-                              os.toLowerCase().indexOf( "mac os" ) >= 0 );
-            dfltAntialias_ = Boolean.valueOf( isMac );
-            logger_.info( "Use default text antialias setting "
-                        + dfltAntialias_ + " (os.name=" + os + ")" );
-        }
-        return dfltAntialias_.booleanValue();
+    public static boolean getDefaultTextAntialiasing() {
+        return false;
     }
 
     /**
