@@ -1573,6 +1573,13 @@
       <arg value="-mode"/>
       <arg value="png"/>
       <sysproperty key="java.awt.headless" value="true"/>
+      <!-- Attempt to nail down rendering choices as far as possible.
+       !   However text antialiasing can't be turned off on MacOS
+       !   (OpenJDK bug 8308148) and sun.java2d.renderer should maybe
+       !   be set as well (to pisces or marlin). -->
+      <sysproperty key="awt.useSystemAAFontSettings" value="off"/>
+      <sysproperty key="sun.java2d.opengl" value="false"/>
+      <sysproperty key="sun.java2d.xrender" value="false"/>
     </java>
   </target>
 
