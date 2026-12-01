@@ -79,7 +79,7 @@ public class Plot2Example {
     private final PlotTask task_;
     private final String[] params_;
 
-    /* Use the standard physical fonts (Lucida) for rendering text,
+    /* Use the standard physical fonts (DejaVu) for rendering text,
      * including axis annotations etc.  This means that output graphics
      * files will be predictable at the pixel level rather than being
      * at the mercy of JRE-local physical->logical font mappings,

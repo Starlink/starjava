@@ -23,7 +23,7 @@ public class CaptionerKeySet implements KeySet<Captioner> {
     private final ConfigKey<FontType> fontTypeKey_;
     private final ConfigKey<FontWeight> fontWeightKey_;
 
-    /** True to use Lucida fonts, false to use logical fonts. */
+    /** True to use DejaVu fonts, false to use logical fonts. */
     public static boolean PREFER_PHYSICAL_FONT = false;
 
     /**
@@ -134,10 +134,9 @@ public class CaptionerKeySet implements KeySet<Captioner> {
      * Unicode characters from Chinese, Japanese and Korean.
      */
     private enum FontType {
-        SANSSERIF( "Standard", "Dialog", "Lucida Sans", TeXFormula.SANSSERIF ),
-        SERIF( "Serif", "Serif", "Lucida Bright", TeXFormula.ROMAN ),
-        MONO( "Mono", "Monospaced", "Lucida Sans Typewriter",
-              TeXFormula.TYPEWRITER );
+        SANSSERIF( "Standard", "Dialog", "DejaVu Sans", TeXFormula.SANSSERIF ),
+        SERIF( "Serif", "Serif", "DejaVu Serif", TeXFormula.ROMAN ),
+        MONO( "Mono", "Monospaced", "DejaVu Sans Mono", TeXFormula.TYPEWRITER );
 
         private final String name_;
         private final String awtName_;
