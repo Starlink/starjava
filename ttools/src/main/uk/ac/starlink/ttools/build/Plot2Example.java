@@ -1,6 +1,9 @@
 package uk.ac.starlink.ttools.build;
 
+import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -78,6 +81,8 @@ public class Plot2Example {
     private final Context context_;
     private final PlotTask task_;
     private final String[] params_;
+    private static final Logger logger_ =
+        Logger.getLogger( "uk.ac.starlink.ttools.build" );
 
     /* Use the standard physical fonts (DejaVu) for rendering text,
      * including axis annotations etc.  This means that output graphics
@@ -91,6 +96,17 @@ public class Plot2Example {
      * works correctly as invoked in the build process. */
     static {
         CaptionerKeySet.PREFER_PHYSICAL_FONT = true;
+        String fontFile = "DejaVuSans.ttf";
+        try ( InputStream dvIn = Plot2Example.class
+                                .getResourceAsStream( fontFile ) ) {
+            Font font = Font.createFont( Font.TRUETYPE_FONT, dvIn );
+            GraphicsEnvironment.getLocalGraphicsEnvironment()
+                               .registerFont( font );
+        }
+        catch ( IOException | FontFormatException e ) {
+            logger_.log( Level.WARNING,
+                         "Failed to load font from " + fontFile, e );
+        }
     }
 
     /**
