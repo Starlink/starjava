@@ -255,7 +255,7 @@ public class TopcatTableNamer implements TableNamer {
         }
         else if ( rset instanceof SingleRowSubset ) {
             SingleRowSubset sset = (SingleRowSubset) rset;
-            return new CredibleString( "$0==" + sset.getRowIndex(),
+            return new CredibleString( "$0==" + (sset.getRowIndex() + 1),
                                        Credibility.YES );
         }
         else if ( rset instanceof InverseRowSubset ) {

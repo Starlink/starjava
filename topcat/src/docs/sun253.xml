@@ -35508,6 +35508,8 @@ introduced since the last version:
         in class <ref id="Gaia">Gaia</ref>
         for converting Gaia DR4 BP/RP mean spectra
         from continuous to sampled form.</li>
+    <li>Fix fencepost error when generating STILTS commands for
+        the Activated subset.</li>
     </ul>
     </p></dd>
 
