@@ -83,7 +83,9 @@ public class AstTest extends TestCase {
         Frame ff = grid;
         ff.setIdent( "1-2-3-4" );
         ff.setID( "9-8-7-6" );
-        assertTrue( ff.getObjSize() > 1 );
+        // ObjSize is the memory of a C object; there is none, so it is 0
+        // (astjava's phase 1 rulings).
+        assertEquals( 0, ff.getObjSize() );
 
         Frame f = grid;
         Frame fff = (Frame) ff.copy();
@@ -226,8 +228,9 @@ public class AstTest extends TestCase {
         assertTrue( s1v.indexOf( ':' ) > 0 );
         assertTrue( s2v.indexOf( ':' ) > 0 );
         assertEquals( "<bad>", new Frame( 1 ).format( 1, AstObject.AST__BAD ) );
-        assertTrue( new Frame( 1 ).format( 1, Double.NaN ).toUpperCase()
-                                  .indexOf( "NAN" ) > -1 );
+        // A value that is not finite formats as <bad>, not as C's "nan"
+        // (astjava's rust-c-differences, "An axis value that is not finite").
+        assertEquals( "<bad>", new Frame( 1 ).format( 1, Double.NaN ) );
 
         // unformat
         assertEquals( 0.5, sky.unformat( 1, s1v ), 0.0001 );
@@ -538,12 +541,14 @@ public class AstTest extends TestCase {
         // rate
         assertEquals( 2.0, zoomer.rate( new double[ 2 ], 1, 1 ) );
         assertEquals( 0.0, zoomer.rate( new double[ 2 ], 1, 2 ) );
+        // A short array gives C's AST__NCPIN, not IllegalArgumentException
+        // (astjava's rust-c-differences, "Array arguments shorter than needed").
         try {
             zoomer.rate( new double[ 1 ], 1, 2 );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
-            // ok
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__NCPIN, e.getStatus() );
         }
 
         // simplify
@@ -572,12 +577,15 @@ public class AstTest extends TestCase {
         assertArrayEquals( new int[] { 3, 0, 0 }, zouts );
         assertArrayEquals( new double[] { 20.0, },
                            zmap1.tran1( 1, new double[] { 4.0 }, true ) );
+        // A short array gives AST__DIMIN, not IllegalArgumentException
+        // (astjava's rust-c-differences, "Array arguments shorter than needed").
         try {
             zmap.mapSplit( new int[] { 3, }, new int[ 2 ] );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
             // too few elements in out array
+            assertEquals( AstException.AST__DIMIN, e.getStatus() );
         }
 
         // MatrixMap
@@ -947,9 +955,10 @@ public class AstTest extends TestCase {
         int ast__air = WcsMap.AST__AIR;
         AstObject.getAstConstantD( "AST__BAD" );
 
+        // The library is pure Java, so there are no JNIAST native and Java
+        // versions to report (astjava's AstObject.reportVersions).
         Matcher matcher = Pattern.compile( "AST V([2-9])\\.([0-9]+)-([0-9]+); "+
-                                           "JNIAST native V5\\.1-0; " +
-                                           "JNIAST java V5\\.1-0" +
+                                           "pure Java" +
                                            "\\b.*" )
                                  .matcher( AstObject.reportVersions() );
         assertTrue( AstObject.reportVersions(), matcher.matches() );

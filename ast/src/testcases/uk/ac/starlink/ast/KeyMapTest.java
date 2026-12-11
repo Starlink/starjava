@@ -69,7 +69,9 @@ public class KeyMapTest extends TestCase {
         AstObject ao = new UnitMap( 199 );
         map.mapPut0A( "AO", ao, "" );
         AstObject twin = map.mapGet0A( "AO" );
-        assertTrue( ao != twin );
+        // The stored Object itself is returned, as C's clone is, not a new
+        // JNI wrapper (astjava's rust-c-differences, "The Object mapGet0A gives").
+        assertTrue( ao == twin );
         assertTrue( ao.sameObject( twin ) );
     }
 
