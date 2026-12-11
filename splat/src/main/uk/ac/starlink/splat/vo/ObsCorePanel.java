@@ -29,10 +29,10 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.KeyStroke;
+import javax.swing.SwingWorker;
 import javax.swing.border.TitledBorder;
 
 import jsky.catalog.skycat.SkycatCatalog;
-import jsky.util.SwingWorker;
 import uk.ac.starlink.splat.data.SpecDataFactory;
 import uk.ac.starlink.splat.iface.HelpFrame;
 import uk.ac.starlink.splat.iface.ProgressPanel;
@@ -41,6 +41,7 @@ import uk.ac.starlink.splat.iface.SplatBrowser;
 import uk.ac.starlink.splat.iface.images.ImageHolder;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.util.Utilities;
+import uk.ac.starlink.splat.util.WorkerUtilities;
 import uk.ac.starlink.table.DescribedValue;
 import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.table.StarTableFactory;
@@ -293,10 +294,10 @@ public class ObsCorePanel extends JFrame implements VOBrowser, PropertyChangeLis
             final ProgressPanel progressPanel = new ProgressPanel( "Querying: " + shortname );
             progressFrame.addProgressPanel( progressPanel );
 
-            final SwingWorker worker = new SwingWorker()
+            final SwingWorker<Void,Void> worker = new SwingWorker<Void,Void>()
             {
                 boolean interrupted = false;
-                public Object construct() 
+                protected Void doInBackground() 
                 {
                     progressPanel.start();
                     try {
@@ -308,11 +309,14 @@ public class ObsCorePanel extends JFrame implements VOBrowser, PropertyChangeLis
                     return null;
                 }
 
-                public void finished()
+                protected void done()
                 {
+                    if ( WorkerUtilities.failed( this ) ) {
+                        return;
+                    }
                     progressPanel.stop();
                     //  Display the results.
-                    if ( ! interrupted ) {
+                    if ( ! interrupted && ! isCancelled() ) {
                 //        addResultsDisplay( ssaQuery );
                     }
                 }
@@ -322,12 +326,12 @@ public class ObsCorePanel extends JFrame implements VOBrowser, PropertyChangeLis
                 public void actionPerformed( ActionEvent e )
                 {
                     if ( worker != null ) {
-                         worker.interrupt();
+                         worker.cancel( true );
                     }
                 }
             });
 
-            worker.start();  
+            WorkerUtilities.start( worker );  
         }
            
          resultsPanel.updateUI();        
