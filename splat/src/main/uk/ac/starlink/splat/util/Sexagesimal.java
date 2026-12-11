@@ -1,8 +1,8 @@
 package uk.ac.starlink.splat.util;
 
+import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.StringTokenizer;
-
-import uk.ac.starlink.ast.SkyFrame;
 
 /**
  * Reads and writes the right ascension and declination text of the query
@@ -12,9 +12,13 @@ import uk.ac.starlink.ast.SkyFrame;
  * spaces (hours or degrees, minutes, seconds), or a single number.
  * A single right ascension with a decimal point is in degrees, as the
  * fields' tool tips say, and one without is in hours. AST's
- * {@link SkyFrame#unformat} reads a single right ascension as hours
- * whether or not it has a decimal point, and reads fractional minutes,
- * so it is not used for reading.
+ * {@link uk.ac.starlink.ast.SkyFrame#unformat} reads a single right
+ * ascension as hours whether or not it has a decimal point, and reads
+ * fractional minutes, so it is not used for reading.
+ * <p>
+ * Positions are written in the layout of JSky's WorldCoords, which AST's
+ * SkyFrame formats cannot reproduce (they keep trailing zeros, and pad
+ * degrees to three digits or not at all).
  */
 public class Sexagesimal
 {
@@ -68,7 +72,12 @@ public class Sexagesimal
 
     /**
      * Format a sky position as a right ascension "hh:mm:ss.sss" and a
-     * declination "+d:mm:ss.ss", using AST.
+     * declination "+dd:mm:ss.ss", as JSky's WorldCoords did for J2000
+     * positions: leading zeros pad each field to two digits, trailing
+     * zeros of the seconds are dropped, and the declination always has a
+     * sign. The seconds are rounded after the minutes are taken, so a
+     * value just below a whole minute is shown with 60 seconds (such as
+     * "23:59:60"), as JSky shows it.
      *
      * @param raDegrees the right ascension in degrees
      * @param decDegrees the declination in degrees
@@ -77,13 +86,43 @@ public class Sexagesimal
      */
     public static String[] format( double raDegrees, double decDegrees )
     {
-        SkyFrame frame = new SkyFrame();
-        frame.setFormat( 1, "zhms.3" );
-        frame.setFormat( 2, "+dms.2" );
         return new String[] {
-            frame.format( 1, Math.toRadians( raDegrees ) ),
-            frame.format( 2, Math.toRadians( decDegrees ) )
+            formatValue( raDegrees / 15, 3, "" ),
+            formatValue( decDegrees, 2, "+" )
         };
+    }
+
+    /**
+     * Format a value as "dd:mm:ss.s". The value is split into whole
+     * units, minutes and seconds after adding 1e-10 to its magnitude, as
+     * JSky's HMS and DMS did, and each field is written with at least two
+     * integer digits by a US locale NumberFormat.
+     *
+     * @param val the value, in hours or degrees
+     * @param secDigits the maximum number of decimal places of the seconds
+     * @param plus the sign written before a value that is not negative
+     * @return the formatted value
+     */
+    private static String formatValue( double val, int secDigits,
+                                       String plus )
+    {
+        String sign = plus;
+        double v = val;
+        if ( v < 0.0 || isMinusZero( v ) ) {
+            sign = "-";
+            v = -v;
+        }
+        double dd = v + 0.0000000001;
+        int units = (int) dd;
+        double md = ( dd - units ) * 60.;
+        int min = (int) md;
+        double sec = ( md - min ) * 60.;
+
+        NumberFormat nf = NumberFormat.getInstance( Locale.US );
+        nf.setMinimumIntegerDigits( 2 );
+        nf.setMaximumFractionDigits( secDigits );
+        return sign + nf.format( units ) + ":" + nf.format( min ) + ":"
+            + nf.format( sec );
     }
 
     /**
