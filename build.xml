@@ -116,7 +116,8 @@
    !  that all properties defined in this file are passed on.
    !-->
   <target name="call_package_ant"
-          depends="call_package_ant_nojai, call_package_ant_jai, report_jai">
+          depends="call_package_ant_nojai, call_package_ant_jaxb,
+                   call_package_ant_jai, report_jaxb, report_jai">
   </target>
 
   <!--
@@ -282,6 +283,19 @@
   </target>
 
   <!--
+   !  ==============================================================
+   !  Execute ANT in subdirectories with JAXB and javax.activation
+   !  dependency
+   !  ==============================================================
+   !-->
+  <target name="call_package_ant_jaxb" if="jaxb.present">
+
+    <echo message="Executing SPLAT target: ${what}"/>
+    <ant dir="./splat" target="${what}"/>
+
+  </target>
+
+  <!--
    !  =================================================
    !  Execute ANT in subdirectories with JAI dependency
    !  =================================================
@@ -296,9 +310,6 @@
 
     <echo message="Executing SOG target: ${what}"/>
     <ant dir="./sog" target="${what}"/>
-
-    <echo message="Executing SPLAT target: ${what}"/>
-    <ant dir="./splat" target="${what}"/>
 
     <echo message="Executing Treeview target: ${what}"/>
     <ant dir="./treeview" target="${what}"/>
@@ -332,6 +343,33 @@
   </target>
 
   <!--
+   !  ===================================================
+   !  Check whether JAXB and javax.activation are present
+   !  ===================================================
+   !
+   !  SPLAT uses the JAXB and javax.activation APIs. Java 8 includes
+   !  them; later Java versions need their jars on the CLASSPATH.
+   !  In their absence, no attempt will be made to build SPLAT.
+   !-->
+  <target name="check_jaxb">
+    <condition property="jaxb.present">
+      <and>
+        <available classname="javax.xml.bind.JAXBException"/>
+        <available classname="javax.activation.MimeType"/>
+      </and>
+    </condition>
+  </target>
+
+  <!--
+   !  ======================================================
+   !  Issue a message if JAXB-dependent packages are skipped
+   !  ======================================================
+   !-->
+  <target name="report_jaxb" unless="jaxb.present">
+    <echo message="JAXB or javax.activation not present; SPLAT was not built"/>
+  </target>
+
+  <!--
    !   =================
    !   Prepare the build
    !   =================
@@ -340,7 +378,7 @@
    !  proceed. This isn't used at present, but shows the sort of thing
    !  you might want to do.
    !-->
-  <target name="prepare" depends="check_jai">
+  <target name="prepare" depends="check_jai, check_jaxb">
     <tstamp>
       <format property="year" pattern="yyyy" />
     </tstamp>
