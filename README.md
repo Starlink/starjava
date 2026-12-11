@@ -37,8 +37,11 @@ between 8 and 21 (and perhaps later) is expected to work.
 SPLAT uses the JAXB and JavaBeans Activation Framework APIs,
 which Java 8 includes but later JDKs do not provide by default.
 To build SPLAT with a later JDK,
-put the `jaxb-api` and `javax.activation-api` jars on the `CLASSPATH`;
-without them SPLAT is not built.
+put the `jaxb-api` and `javax.activation-api` jars on the `CLASSPATH`.
+On JDK 11 and later the build therefore builds SPLAT only when both
+are present, and otherwise reports that SPLAT was not built;
+Treeview and FROG use SPLAT, so they then fail to build even if JAI
+is present.
 
 In order to build Treeview, SoG and certain other packages,
 Java Advanced Imaging (JAI) must be installed in the JDK.
