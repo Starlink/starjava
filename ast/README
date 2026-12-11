@@ -5,6 +5,7 @@ whose API is that of JNIAST, the JNI wrapper it replaces; it needs no
 native libraries.  It is developed at https://github.com/Starlink/astjava
 and kept here as a jar file, src/lib/starlink-ast.jar, which the build
 target copies to lib/ast/starlink-ast.jar, where other packages find it.
+The jar is licensed LGPL-3.0-or-later.
 
 To update the jar, build it in a checkout of astjava with
 
