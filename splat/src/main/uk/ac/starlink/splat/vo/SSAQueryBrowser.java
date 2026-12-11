@@ -75,13 +75,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import org.xml.sax.InputSource;
 
-import jsky.catalog.BasicQueryArgs;
-import jsky.catalog.QueryArgs;
-import jsky.catalog.QueryResult;
-import jsky.catalog.TableQueryResult;
-import jsky.catalog.skycat.SkycatCatalog;
-import jsky.catalog.skycat.SkycatConfigEntry;
-import jsky.coords.Coordinates;
 import uk.ac.starlink.splat.data.SpecDataFactory;
 import uk.ac.starlink.splat.iface.HelpFrame;
 import uk.ac.starlink.splat.iface.ProgressPanel;
@@ -451,25 +444,8 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
      */
     protected ArrayList<StarPopupTable> starJTables = null;
 
-    /**
-     * NED name resolver catalogue
-     * @uml.property  name="nedCatalogue"
-     * @uml.associationEnd  
-     */
-    protected SkycatCatalog nedCatalogue = null;
     protected String nedUrl=null;
-    /**
-     * SIMBAD name resolver catalogue
-     * @uml.property  name="simbadCatalogue"
-     * @uml.associationEnd  
-     */
-    protected SkycatCatalog simbadCatalogue = null;
     protected String simbadURL=null;
-    /**
-     * The current name resolver, if using Skycat method
-     * @uml.property  name="resolverCatalogue"
-     * @uml.associationEnd  
-     */
     
     protected String sesameURL=ResolverInfo.SESAME_URL;
     protected String sesameURLMirror="http://vizier.cfa.harvard.edu/viz-bin/nph-sesame/-ox2?";
@@ -1269,19 +1245,6 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
         String name = nameField.getText().trim();
         if ( name != null && name.length() > 0 ) {
 
-            QueryArgs qargs = null;
-            /*
-            if ( resolverCatalogue != null ) {
-                //  Skycat resolver.
-                qargs = new BasicQueryArgs( resolverCatalogue );
-
-                // If objectName has spaces we should protect them.
-                name = name.replaceAll( " ", "%20" );
-                qargs.setId( name );
-            }
-            */
-            final QueryArgs queryArgs = qargs;
-          
             final String objectName = name;
 
             Thread thread = new Thread( "Name server" )
@@ -1289,37 +1252,17 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
                 public void run()
                 {
                     try {
-                        if ( queryArgs == null ) {
-                           
-                            ResolverInfo info =
-                                    ResolverInfo.resolve( objectName, resolverURL );
-                            String[] radec =
-                                    Sexagesimal.format( info.getRaDegrees(),
-                                            info.getDecDegrees() );
-                            //isLookup=true;
-                            raField.setText( radec[0] );
-                            decField.setText( radec[1] );
-                            nameField.setForeground(Color.black);
-                            //isLookup=false;
-                         //   queryLine.setPosition(radec[0], radec[1]);
-                        }/*
-                        else {
-                            QueryResult r =
-                                    resolverCatalogue.query( queryArgs );
-                            if ( r instanceof TableQueryResult ) {
-                                Coordinates coords =
-                                        ((TableQueryResult) r).getCoordinates( 0 );
-                                if ( coords instanceof WorldCoords ) {
-                                    //  Enter values into RA and Dec fields.
-                                    String[] radec =
-                                            ((WorldCoords) coords).format();
-                                    raField.setText( radec[0] );
-                                    decField.setText( radec[1] );
-                                    // 
-                           //         queryLine.setPosition(radec[0], radec[1]);
-                                }
-                            }
-                        }*/
+                        ResolverInfo info =
+                                ResolverInfo.resolve( objectName, resolverURL );
+                        String[] radec =
+                                Sexagesimal.format( info.getRaDegrees(),
+                                        info.getDecDegrees() );
+                        //isLookup=true;
+                        raField.setText( radec[0] );
+                        decField.setText( radec[1] );
+                        nameField.setForeground(Color.black);
+                        //isLookup=false;
+                     //   queryLine.setPosition(radec[0], radec[1]);
                     }
                     catch (Exception e) {
                         ErrorDialog.showError( null, e );
@@ -2633,7 +2576,6 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
         }
         public void actionPerformed( ActionEvent e )
         {
-            //resolverCatalogue = resolver;
             resolverURL=resolver;
         }
     }

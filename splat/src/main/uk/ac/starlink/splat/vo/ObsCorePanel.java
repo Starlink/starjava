@@ -32,7 +32,6 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 import javax.swing.border.TitledBorder;
 
-import jsky.catalog.skycat.SkycatCatalog;
 import uk.ac.starlink.splat.data.SpecDataFactory;
 import uk.ac.starlink.splat.iface.HelpFrame;
 import uk.ac.starlink.splat.iface.ProgressPanel;
@@ -82,15 +81,6 @@ public class ObsCorePanel extends JFrame implements VOBrowser, PropertyChangeLis
      */
     static ProgressPanelFrame progressFrame = null;
     
-    /** NED name resolver catalogue */
-    protected SkycatCatalog nedCatalogue = null;
-
-    /** SIMBAD name resolver catalogue */
-    protected SkycatCatalog simbadCatalogue = null;
-
-    /** The current name resolver, if using Skycat method */
-    protected SkycatCatalog resolverCatalogue = null;
-
     /** The icon for SODA services */
     ImageIcon cutImage = new ImageIcon( ImageHolder.class.getResource("smallcutter.gif") );
 
@@ -454,36 +444,6 @@ public class ObsCorePanel extends JFrame implements VOBrowser, PropertyChangeLis
         browser.toFront();
     }
 
-    /**
-     * Setup the default name servers (SIMBAD and NED) to use to resolve
-     * astronomical object names. Note these are just those used in JSky.
-     * A better implementation should reuse the JSky classes.
-     * <p>
-     * XXX refactor these into an XML file external to the application.
-     * Maybe switch to the CDS Sesame webservice.
-     *
-    private void setDefaultNameServers()
-    {
-        Properties p1 = new Properties();
-        p1.setProperty( "serv_type", "namesvr" );
-        p1.setProperty( "long_name", "SIMBAD Names via CADC" );
-        p1.setProperty( "short_name", "simbad_ns@cadc" );
-        p1.setProperty
-        ( "url",
-                "http://cadcwww.dao.nrc.ca/cadcbin/sim-server?&o=%id" );
-        SkycatConfigEntry entry = new SkycatConfigEntry( p1 );
-        simbadCatalogue = new SkycatCatalog( entry );
-
-        Properties p2 = new Properties();
-        p2.setProperty( "serv_type", "namesvr" );
-        p2.setProperty( "long_name", "NED Names" );
-        p2.setProperty( "short_name", "ned@eso" );
-        p2.setProperty
-        ( "url",
-                "http://archive.eso.org/skycat/servers/ned-server?&o=%id" );
-        entry = new SkycatConfigEntry( p2 );
-        nedCatalogue = new SkycatCatalog( entry );
-    }*/
 
 
     /**

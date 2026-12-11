@@ -32,8 +32,6 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-import jsky.util.gui.StatusPanel;
-
 /**
  * A panel to display while a download or other background operation is in
  * progress.
@@ -225,7 +223,7 @@ public class ProgressPanel
         interrupted = false;
         stopButton.setEnabled( true );
         stopButton.setText( "Stop" );
-        statusPanel.getProgressBar().startAnimation();
+        statusPanel.startAnimation();
     }
 
 
@@ -248,8 +246,7 @@ public class ProgressPanel
             return;
         }
 
-        statusPanel.interrupt();
-        statusPanel.getProgressBar().stopAnimation();
+        statusPanel.stopAnimation();
         statusPanel.getProgressBar().setStringPainted( false );
         statusPanel.getProgressBar().setValue( 0 );
 
