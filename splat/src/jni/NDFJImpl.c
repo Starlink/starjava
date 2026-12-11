@@ -24,11 +24,6 @@
 #define MAX(a,b) ( (a) > (b) ? (a) : (b) )
 #define MIN(a,b) ( (a) < (b) ? (a) : (b) )
 
-/* Local prototypes */
-/* ================ */
-static int readFITSWCS( int indf, AstFrameSet **iwcs, int *status );
-static int joinWCS( AstFrameSet *wcsone, AstFrameSet *wcstwo );
-
 /** Routines for dealing with AstChannel input and output */
 /*  ====================================================== */
 
@@ -459,8 +454,10 @@ JNIEXPORT jboolean JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nHas
  *     the NDF.
  *
  *  Notes:
- *     If available the NDF WCS component is used, otherwise an
- *     attempt to create a FrameSet from the FITS headers is performed.
+ *     The FrameSet is the one ndfGtwcs gives: the NDF WCS component,
+ *     or the default GRID, PIXEL and AXIS Frames when there is none.
+ *     NDFJ.getAst joins a FrameSet read from the FITS headers to it
+ *     when the NDF has no WCS component.
  *
  *  Params:
  *     jindf = NDF identifier
@@ -472,11 +469,9 @@ JNIEXPORT jobjectArray JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstA
     (JNIEnv *env, jclass class, jint jindf )
 {
     /*  Local variables */
-    int exists;              /*  Whether WCS/FITS component exists */
     int indf;                /*  NDF identifier */
     int status;              /*  NDF library status */
     AstFrameSet *iwcs = NULL;    /*  Pointer to AstFrameSet */
-    AstFrameSet *ndfwcs = NULL;  /*  Pointer to NDF basic AstFrameSet */
     AstChannel *chan = NULL; /* Channel used to encode the FrameSet */
     jclass strClass;         /* Class of a String */
 
@@ -487,33 +482,8 @@ JNIEXPORT jobjectArray JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstA
     status = SAI__OK;
     errMark();
 
-    /*  See if the NDF WCS component exists */
-    ndfState( indf, "WCS", &exists, &status );
-    if ( exists ) {
-        ndfGtwcs( indf, &iwcs, &status );
-    }
-    else {
-        /*  Need to check for a WCS system in the FITS headers */
-        ndfXstat( indf, "FITS", &exists, &status );
-        if ( exists ) {
-            exists = readFITSWCS( indf, &iwcs, &status );
-        }
-
-        /*  Get the basic NDF coordinate systems. */
-        ndfGtwcs( indf, &ndfwcs, &status );
-
-        /*  If FITS WCS found then merge these to produce an overall
-         *  WCS system
-         */
-        if ( exists && joinWCS( ndfwcs, iwcs ) ) {
-            astAnnul( iwcs );
-            iwcs = ndfwcs;
-        }
-        else {
-            /*  no FITS, or has bad WCS, so use plain NDF coordinates */
-            iwcs = ndfwcs;
-        }
-    }
+    /*  Get the NDF coordinate systems */
+    ndfGtwcs( indf, &iwcs, &status );
 
     /* Convert the FrameSet into an array of Strings, cut down the
      * information to a minimum */
@@ -1324,147 +1294,3 @@ JNIEXPORT
 #define NDFTYPE "_BYTE"
 #define CTYPE jbyte
 #include "NDFJImplGet.h"
-
- /*
- *  ======================
- *  Java Utility Functions
- *  ======================
- */
-
-/*
- *  Name:
- *     readFITSWCS
- *
- *  Purpose:
- *     Use NDF FITS headers to attempt to construct a AST FrameSet
- *     that describes the WCS system of the NDF.
- *
- *  Params:
- *     indf = NDF identifier
- *     iwcs = pointer to pointer to the output AstFrameSet (NULL if fails)
- *     status = global status
- *
- *  Return:
- *     1 if valid FrameSet created, 0 otherwise.
- *
- */
-static int readFITSWCS( int indf, AstFrameSet **iwcs, int *status )
-{
-   /*  Local variables */
-   HDSLoc *loc = NULL;
-   char *pntr;
-   char card[81];
-   size_t ncard;
-   int i;
-   AstFitsChan *fitschan;
-
-   /*  Get a locator to the FITS block */
-   ndfXloc( indf, "FITS", "READ", &loc, status );
-
-   /*  Access the FITS headers */
-   datMapV( loc, "_CHAR*80", "READ", (void **) &pntr, &ncard, status );
-   if ( *status != SAI__OK ) {
-      datAnnul( &loc, status );
-      *iwcs = NULL;
-      return 0;
-   }
-   else {
-      /* Read the FITS headers through an AstFitsChan */
-      fitschan = astFitsChan( NULL, NULL, "" );
-      for ( i = 0 ; i < ncard; i++, pntr += 80 ) {
-         memcpy( card, (void *)pntr, (size_t) 80 );
-         card[80] = '\0';
-
-         /*  Read all cards up to, but not including, the END card. */
-         if ( ! ( card[0] == 'E' && card[1] == 'N' && card[2] == 'D'
-                 && ( card[3] == '\0' || card[3] == ' ' ) ) ) {
-            astPutFits( fitschan, card, 0 );
-            if ( !astOK ) {
-
-               /*  If an error occurs with a card, just continue, it's
-                *  almost certainly something trivial like a formatting
-                *  probelm.
-                */
-               astClearStatus;
-            }
-         }
-         else {
-            break;
-         }
-      }
-
-      /*  Rewind channel */
-      astClear( fitschan, "Card" );
-
-      /*  Now try to read in the FITS headers to create a FrameSet */
-      *iwcs = astRead( fitschan );
-      fitschan = (AstFitsChan *) astAnnul( fitschan );
-
-      datAnnul( &loc, status );
-      if ( *iwcs == AST__NULL ) {
-         astClearStatus;
-         return 0;
-      }
-      return 1;
-   }
-}
-
-/*
- *  Name:
- *     joinWCS
- *
- *  Purpose:
- *     Joins two AstFrameSets via their base frames (which are assumed
- *     to be the same coordinate system).
- *
- *  Params:
- *     wcsone = first FrameSet, on exit this FrameSet is modified to
- *              include the frames from the second FrameSet.
- *     wcstwo = FrameSet to join with wcsone.
- *
- *  Notes:
- *     The FrameSets are merged by joining the two base frames using a
- *     Unitmap. Based on AddWcs byh David Berry.
- *
- *  Return:
- *     1 if merge succeeded, 0 otherwise.
- */
-static int joinWCS( AstFrameSet *wcsone, AstFrameSet *wcstwo )
-{
-    /*  Local variables */
-    AstUnitMap *unit;
-    int nframe;
-    int naxes;
-    int icurr;
-
-    /*  Note the number of frames in the first FrameSet */
-    nframe = astGetI( wcsone, "nframe" );
-
-    /*  Get the number of axis in the base frames. */
-    naxes = astGetI( wcsone, "nin" );
-
-    /*  Create a UnitMap to join the base frames */
-    unit = astUnitMap( naxes, "" );
-
-    /*  Add the second FrameSet into the first using the UnitMap to join
-     *  them. Messing about as astAddFrame makes assumption about
-     *  current Frame.
-     */
-    icurr = astGetI( wcstwo, "current" );
-    astSetI( wcstwo, "current", astGetI( wcstwo, "base" ) );
-    astAddFrame( wcsone, AST__BASE, unit, wcstwo );
-    unit = (AstUnitMap *) astAnnul( unit );
-    astSetI( wcstwo, "current", icurr );
-
-    /*  Remove the redundant "base" frame */
-    astRemoveFrame( wcsone, nframe + astGetI( wcstwo, "base" ) );
-
-    /*  If an error occurred, just clear it */
-    if ( !astOK ) {
-        astClearStatus;
-        return 0;
-    }
-    else {
-        return 1;
-    }
-}

@@ -13,9 +13,13 @@ import java.io.Serializable;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import uk.ac.starlink.ast.AstException;
+import uk.ac.starlink.ast.AstObject;
 import uk.ac.starlink.ast.AstPackage;
 import uk.ac.starlink.ast.Channel;
+import uk.ac.starlink.ast.FitsChan;
 import uk.ac.starlink.ast.FrameSet;
+import uk.ac.starlink.ast.UnitMap;
 import uk.ac.starlink.splat.ast.ASTChannel;
 import uk.ac.starlink.splat.ast.ASTJ;
 import uk.ac.starlink.util.Loader;
@@ -643,10 +647,18 @@ public class NDFJ
     // ===================
 
     /**
-     * Create an AST FrameSet from the NDF WCS component. The native
-     * code passes the FrameSet through the JNI interface as text, an
-     * array of the lines of its AST native dump, which is read with an
-     * ASTChannel.
+     * Create an AST FrameSet that describes the NDF coordinate systems.
+     * The native code passes the FrameSet that NDF gives for the NDF
+     * (its WCS component, or the default GRID, PIXEL and AXIS Frames
+     * when it has none) through the JNI interface as text, an array of
+     * the lines of its AST native dump, which is read with an
+     * ASTChannel. When the NDF has no WCS component but has a FITS
+     * extension, a FrameSet read from the FITS headers is joined to it
+     * (see {@link #joinWCS}).
+     * <p>
+     * This is the Java form of the WCS handling of SPLAT's C function
+     * Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstArray (NDFJImpl.c),
+     * which made the same decision before writing the FrameSet.
      *
      * @return the FrameSet, or null if it cannot be read
      */
@@ -656,13 +668,137 @@ public class NDFJ
             String[] astArray = nGetAstArray( ident );
             if ( astArray != null ) {
                 ASTChannel chan = new ASTChannel( astArray );
-                return (FrameSet) chan.read();
+                FrameSet iwcs = (FrameSet) chan.read();
+                if ( iwcs != null && ! nHas( ident, "WCS" )
+                     && nHasExtension( ident, "FITS" ) ) {
+
+                    //  The NDF has no WCS component: try for a WCS
+                    //  system in the FITS headers. Whether or not the
+                    //  join succeeds the NDF FrameSet is used, as C
+                    //  did.
+                    AstObject fitswcs = readFITSWCS( ident );
+                    if ( fitswcs != null ) {
+                        joinWCS( iwcs, fitswcs );
+                    }
+                }
+                return iwcs;
             }
         }
         catch (Exception e) {
             e.printStackTrace();
         }
         return null;
+    }
+
+    /**
+     * Use the FITS headers of an NDF to attempt to construct an AST
+     * object that describes its WCS system. Every card up to, but not
+     * including, the END card is put into a FitsChan, ignoring those it
+     * refuses, and the FitsChan is rewound and read.
+     * <p>
+     * A port of readFITSWCS in SPLAT's NDFJImpl.c, which read the
+     * mapped FITS extension directly.
+     *
+     * @param ident the NDF identifier.
+     *
+     * @return the object read, or null if the headers cannot be
+     *         accessed or describe no WCS
+     */
+    protected static AstObject readFITSWCS( int ident )
+    {
+        long ref = nAccessFitsHeaders( ident );
+        if ( ref == 0 ) {
+            return null;
+        }
+        try {
+            FitsChan fitschan = new FitsChan();
+            int ncard = nCountFitsHeaders( ref );
+            for ( int i = 0; i < ncard; i++ ) {
+                String card = nGetFitsHeader( ref, i );
+
+                //  Read all cards up to, but not including, the END
+                //  card (C tested the three letters and a following
+                //  space or end of string).
+                if ( ! ( card.startsWith( "END" )
+                         && ( card.length() == 3
+                              || card.charAt( 3 ) == ' ' ) ) ) {
+                    try {
+                        fitschan.putFits( card, false );
+                    }
+                    catch (AstException e) {
+                        //  An error with a card is almost certainly
+                        //  something trivial like a formatting problem,
+                        //  so just continue.
+                    }
+                }
+                else {
+                    break;
+                }
+            }
+
+            //  Rewind the channel and try to read a FrameSet.
+            fitschan.clear( "Card" );
+            try {
+                return fitschan.read();
+            }
+            catch (AstException e) {
+                return null;
+            }
+        }
+        finally {
+            nReleaseFitsHeaders( ref );
+        }
+    }
+
+    /**
+     * Join two AST FrameSets via their base Frames, which are assumed
+     * to be the same coordinate system. The base Frames are joined with
+     * a UnitMap and the copy of the second base Frame is then removed.
+     * <p>
+     * A port of joinWCS in SPLAT's NDFJImpl.c (based on AddWcs by
+     * David Berry). As there, an error part way through is cleared and
+     * leaves the first FrameSet as it then is; an object that is not a
+     * FrameSet fails at the first step, as C's astGetI of its Current
+     * attribute did, leaving the first FrameSet unchanged.
+     *
+     * @param wcsone first FrameSet, on exit modified to include the
+     *               Frames of the second.
+     * @param wcstwo object to join with wcsone.
+     *
+     * @return true if the join succeeded
+     */
+    protected static boolean joinWCS( FrameSet wcsone, AstObject wcstwo )
+    {
+        try {
+            //  Note the number of Frames in the first FrameSet and the
+            //  number of axes in its base Frame.
+            int nframe = wcsone.getNframe();
+            int naxes = wcsone.getNin();
+
+            //  An object without a Current attribute fails here, before
+            //  either object is changed.
+            if ( ! ( wcstwo instanceof FrameSet ) ) {
+                return false;
+            }
+
+            //  Add the second FrameSet into the first using a UnitMap
+            //  to join the base Frames. addFrame joins the current
+            //  Frame of the FrameSet it adds, so make the base Frame
+            //  current while adding.
+            FrameSet fstwo = (FrameSet) wcstwo;
+            UnitMap unit = new UnitMap( naxes );
+            int icurr = fstwo.getCurrent();
+            fstwo.setCurrent( fstwo.getBase() );
+            wcsone.addFrame( FrameSet.AST__BASE, unit, fstwo );
+            fstwo.setCurrent( icurr );
+
+            //  Remove the redundant "base" Frame.
+            wcsone.removeFrame( nframe + fstwo.getBase() );
+            return true;
+        }
+        catch (AstException e) {
+            return false;
+        }
     }
 
     /**
@@ -998,7 +1134,8 @@ public class NDFJ
         nGet2DByte( int ident, String component, boolean complete );
 
     /**
-     * Get a characater array that contains the NDF AST FrameSet.
+     * Get a characater array that contains the NDF AST FrameSet, as
+     * ndfGtwcs gives it (no FITS headers are used, see getAst).
      *
      * @param ident The NDF identifier.
      *
