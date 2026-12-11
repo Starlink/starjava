@@ -675,10 +675,21 @@ public class NDFJ
                     //  The NDF has no WCS component: try for a WCS
                     //  system in the FITS headers. Whether or not the
                     //  join succeeds the NDF FrameSet is used, as C
-                    //  did.
-                    AstObject fitswcs = readFITSWCS( ident );
-                    if ( fitswcs != null ) {
-                        joinWCS( iwcs, fitswcs );
+                    //  did. C cleared any error in reading or joining
+                    //  the FITS WCS and kept the NDF FrameSet, so any
+                    //  RuntimeException from this step (an AstException
+                    //  not handled inside, or a null card from the
+                    //  native code) is logged and the NDF FrameSet is
+                    //  returned as it then is.
+                    try {
+                        AstObject fitswcs = readFITSWCS( ident );
+                        if ( fitswcs != null ) {
+                            joinWCS( iwcs, fitswcs );
+                        }
+                    }
+                    catch (RuntimeException e) {
+                        logger.log( Level.INFO,
+                                    "Failed to use FITS WCS of NDF", e );
                     }
                 }
                 return iwcs;
