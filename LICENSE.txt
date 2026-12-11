@@ -23,3 +23,14 @@ or under the uk.ac.starlink namespace.
 
 If LGPL licensing is not acceptable for particular usage requirements,
 it may be possible to provide the code under other licensing arrangements.
+
+Third-party code in native libraries
+------------------------------------
+
+SPLAT's native NDF library for aarch64 (splat/src/lib/aarch64/splat_libs.jar)
+statically contains HDF5 and is shipped with the shareable libraries
+libyaml and libgc (the Boehm-Demers-Weiser garbage collector).
+Their licences are in that jar, beside the libraries, as
+libhdf5.LICENCE (HDF5 1.10.4, BSD-style), libyaml.LICENCE (libyaml
+0.2.5, MIT) and libgc.LICENCE (bdwgc 8.2.8, permissive, notices to be
+retained); their sources are splat/src/jni/*.LICENCE.
