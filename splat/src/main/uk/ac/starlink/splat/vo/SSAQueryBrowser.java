@@ -82,7 +82,6 @@ import jsky.catalog.TableQueryResult;
 import jsky.catalog.skycat.SkycatCatalog;
 import jsky.catalog.skycat.SkycatConfigEntry;
 import jsky.coords.Coordinates;
-import jsky.coords.WorldCoords;
 import uk.ac.starlink.splat.data.SpecDataFactory;
 import uk.ac.starlink.splat.iface.HelpFrame;
 import uk.ac.starlink.splat.iface.ProgressPanel;
@@ -91,6 +90,7 @@ import uk.ac.starlink.splat.iface.SpectrumIO.Props;
 import uk.ac.starlink.splat.iface.SplatBrowser;
 import uk.ac.starlink.splat.iface.images.ImageHolder;
 import uk.ac.starlink.splat.util.EventEnabledTransmitter;
+import uk.ac.starlink.splat.util.Sexagesimal;
 import uk.ac.starlink.splat.util.SplatCommunicator;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.util.Transmitter;
@@ -1293,10 +1293,9 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
                            
                             ResolverInfo info =
                                     ResolverInfo.resolve( objectName, resolverURL );
-                            WorldCoords coords =
-                                    new WorldCoords( info.getRaDegrees(),
+                            String[] radec =
+                                    Sexagesimal.format( info.getRaDegrees(),
                                             info.getDecDegrees() );
-                            String[] radec = coords.format();
                             //isLookup=true;
                             raField.setText( radec[0] );
                             decField.setText( radec[1] );
