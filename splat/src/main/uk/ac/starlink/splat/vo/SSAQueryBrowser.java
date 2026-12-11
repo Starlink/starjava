@@ -70,6 +70,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
+import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import org.xml.sax.InputSource;
@@ -82,7 +83,6 @@ import jsky.catalog.skycat.SkycatCatalog;
 import jsky.catalog.skycat.SkycatConfigEntry;
 import jsky.coords.Coordinates;
 import jsky.coords.WorldCoords;
-import jsky.util.SwingWorker;
 import uk.ac.starlink.splat.data.SpecDataFactory;
 import uk.ac.starlink.splat.iface.HelpFrame;
 import uk.ac.starlink.splat.iface.ProgressPanel;
@@ -95,6 +95,7 @@ import uk.ac.starlink.splat.util.SplatCommunicator;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.util.Transmitter;
 import uk.ac.starlink.splat.util.Utilities;
+import uk.ac.starlink.splat.util.WorkerUtilities;
 import uk.ac.starlink.table.ColumnInfo;
 import uk.ac.starlink.table.DescribedValue;
 import uk.ac.starlink.table.RowSequence;
@@ -1505,10 +1506,10 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
         if (progressFrame != null)
         	progressFrame.addProgressPanel( progressPanel );
 
-        final SwingWorker worker = new SwingWorker()
+        final SwingWorker<Void,Void> worker = new SwingWorker<Void,Void>()
         {
             boolean interrupted = false;
-            public Object construct() 
+            protected Void doInBackground() 
             {
                 progressPanel.start();
                 try {
@@ -1520,11 +1521,14 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
                 return null;
             }
 
-            public void finished()
+            protected void done()
             {
+                if ( WorkerUtilities.failed( this ) ) {
+                    return;
+                }
                 progressPanel.stop();
                 //  Display the results.
-                if ( ! interrupted ) {
+                if ( ! interrupted && ! isCancelled() ) {
                     addResultsDisplay( ssaQuery );
                 }
             }
@@ -1535,12 +1539,12 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
             public void actionPerformed( ActionEvent e )
             {
                 if ( worker != null ) {
-                     worker.interrupt();
+                     worker.cancel( true );
                 }
             }
         });
 
-        worker.start();  
+        WorkerUtilities.start( worker );
     }
 
     /**
@@ -2354,9 +2358,9 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
                  metadataProgressFrame.addProgressPanel( metadataProgressPanel );
                  //final MetadataQueryWorker queryWorker  = new MetadataQueryWorker(server, workQueue);
                    final MetadataQueryWorker queryWorker  = new MetadataQueryWorker(workQueue, server, metadataProgressPanel);
-                   queryWorker.start();
+                   WorkerUtilities.start( queryWorker );
                    final MetadataProcessWorker processWorker  = new MetadataProcessWorker(workQueue);           
-                   processWorker.start();
+                   WorkerUtilities.start( processWorker );
             }
         }// while
 
@@ -2367,7 +2371,7 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
      * @author  mm
      */
 
-    class MetadataQueryWorker extends SwingWorker 
+    class MetadataQueryWorker extends SwingWorker<Void,Void> 
     {
         URL queryURL=null;
         /**
@@ -2408,7 +2412,7 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
             this.progressPanel=panel;
         }
 
-        public Object construct()
+        protected Void doInBackground()
         {   
             final SSAMetadataParser ssaMetaParser = new SSAMetadataParser( server );    
                if (progressPanel != null)
@@ -2456,8 +2460,11 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
             return null;
         } //doinbackground
 
-        public void finished()
+        protected void done()
         {
+            if ( WorkerUtilities.failed( this ) ) {
+                return;
+            }
             //  display the final status of the query
             if ( metadata != null ) {
               //  server.setMetadata(metadata);
@@ -2479,7 +2486,7 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
      * @author  Margarida Castro Neves
      */
 
-    class MetadataProcessWorker extends SwingWorker 
+    class MetadataProcessWorker extends SwingWorker<Void,Void> 
     {
         /**
          * @uml.property  name="workQueue"
@@ -2490,7 +2497,7 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
         public MetadataProcessWorker( WorkQueue queue) {          
             this.workQueue=queue;
         }
-        public Object construct()
+        protected Void doInBackground()
         {
             // progressPanel.start();
             try {
@@ -2508,8 +2515,9 @@ implements VOBrowser, ActionListener, DocumentListener, PropertyChangeListener
         } //construct
 
 
-        public void finished()
+        protected void done()
         {
+            WorkerUtilities.failed( this );
         } // done
 
     };

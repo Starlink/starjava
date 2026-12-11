@@ -24,8 +24,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
+import javax.swing.SwingWorker;
 
-import jsky.util.SwingWorker;
 import uk.ac.starlink.splat.data.LineIDSpecData;
 import uk.ac.starlink.splat.data.LineIDTableSpecDataImpl;
 import uk.ac.starlink.splat.data.SpecData;
@@ -37,6 +37,7 @@ import uk.ac.starlink.splat.iface.SplatBrowser;
 import uk.ac.starlink.splat.plot.PlotControl;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.util.Utilities;
+import uk.ac.starlink.splat.util.WorkerUtilities;
 import uk.ac.starlink.splat.vamdc.VAMDCLib;
 import uk.ac.starlink.table.DescribedValue;
 import uk.ac.starlink.table.RowListStarTable;
@@ -273,10 +274,10 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
            final ProgressPanel progressPanel = new ProgressPanel( "Querying: " + shortname );
            progressFrame.addProgressPanel( progressPanel );
 
-           final SwingWorker worker = new SwingWorker()
+           final SwingWorker<Void,Void> worker = new SwingWorker<Void,Void>()
            {
                boolean interrupted = false;
-               public Object construct() 
+               protected Void doInBackground() 
                {
                    progressPanel.start();
                    try {
@@ -289,11 +290,14 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
                }
 
 
-               public void finished()
+               protected void done()
                {
+                   if ( WorkerUtilities.failed( this ) ) {
+                       return;
+                   }
                    progressPanel.stop();
                    //  Display the results.
-                   if ( ! interrupted ) {
+                   if ( ! interrupted && ! isCancelled() ) {
                        //        addResultsDisplay( ssaQuery );
                    }
                }
@@ -303,12 +307,12 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
                public void actionPerformed( ActionEvent e )
                {
                    if ( worker != null ) {
-                       worker.interrupt();
+                       worker.cancel( true );
                    }
                }
            });
 
-           worker.start();  
+           WorkerUtilities.start( worker );  
        }
 
 
