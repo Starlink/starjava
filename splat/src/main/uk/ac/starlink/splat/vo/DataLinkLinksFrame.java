@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.util.logging.Logger;
 
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
@@ -33,7 +34,6 @@ import javax.swing.event.PopupMenuListener;
 
 import org.xml.sax.SAXException;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.data.SpecDataFactory;
 import uk.ac.starlink.splat.iface.BasicStarPopupTable;
 import uk.ac.starlink.splat.iface.SpectrumIO;
@@ -44,6 +44,9 @@ import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.table.gui.StarJTable;
 
 public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseListener {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vo.DataLinkLinksFrame" );
+
 
 
 
@@ -218,7 +221,7 @@ public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseL
 		}
 		if ( source.equals( displayButton ) ) {
 
-			Logger.info(this,  "display Button clicked");
+			logger.info( "display Button clicked");
 			String serviceDef = ((JButton) source).getName();
 			DataLinkServiceResource service = dlparams.getDataLinkService(serviceDef);
 			String format = service.getQueryFormat();
@@ -238,15 +241,15 @@ public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseL
 			table.setRowSelectionInterval(row, row);
 			String content="";
 			if ( source.equals(accurlMenuItem)) {
-				Logger.info(this,  "copy access url");
+				logger.info( "copy access url");
 				content = (String) table.getValueAt(row, dlparams.getAccessUrlIndex() );
 			}
 			else if ( source.equals(curCellMenuItem)) {
-				Logger.info(this,  "copy current cell");
+				logger.info( "copy current cell");
 				content = JTableUtilities.getCurrentCellContent(table); 
 			}
 			else if ( source.equals(dataLinkMenuItem)) {
-				Logger.info(this,  "open new datalink Table");
+				logger.info( "open new datalink Table");
 				content = (String) table.getValueAt(row, dlparams.getAccessUrlIndex() );
 				try {
 					try { // calls a new datalink table 
@@ -289,7 +292,7 @@ public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseL
 				table.clearSelection();
 			}
 			processDatalinkService(row);
-			Logger.info(this, "clicked in datalink row"+row);
+			logger.info( "clicked in datalink row"+row);
 
 		}
 	}
@@ -309,7 +312,7 @@ public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseL
 
 		if (errorMessage != null) {
 
-			Logger.info(this, "error: "+errorMessage);
+			logger.info( "error: "+errorMessage);
 			try {
 				throw new SplatException( errorMessage);
 			} catch (SplatException e) {
@@ -369,7 +372,7 @@ public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseL
 				desktop.browse( uri );
 			}
 			catch ( Exception e ) {
-				Logger.error(this,  "cannot open "+accessUrl);
+				logger.severe( "cannot open "+accessUrl);
 			}
 		}
 	}
@@ -421,7 +424,7 @@ public class DataLinkLinksFrame extends JFrame implements ActionListener, MouseL
 	}
 	private SodaPanel getServiceFormPanel( DataLinkServiceResource service, String serviceDef, String contentType, String semantics, String id) {
 		if (service == null || !service.isSodaService()) {
-			Logger.info(this, "No soda service "+serviceDef+"- handling not implemented yet\n");
+			logger.info( "No soda service "+serviceDef+"- handling not implemented yet\n");
 			return null;
 		}
 

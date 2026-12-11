@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EventObject;
 import java.util.List;
+import java.util.logging.Logger;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -49,7 +50,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.iface.images.ImageHolder;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.vo.AbstractServerList;
@@ -66,6 +66,9 @@ import uk.ac.starlink.util.gui.ErrorDialog;
 
 
 public abstract class AbstractServerPanel extends JPanel implements PropertyChangeListener  {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.iface.AbstractServerPanel" );
+
 
     
     protected static JPanel serverPanel;
@@ -758,7 +761,7 @@ public abstract class AbstractServerPanel extends JPanel implements PropertyChan
                 serverTags.save();
             } catch (SplatException e) {
                 // TODO Auto-generated catch block
-               Logger.warn(this, "could not save tags");
+               logger.warning( "could not save tags");
             }
             updateUI();
         }
@@ -810,7 +813,7 @@ public abstract class AbstractServerPanel extends JPanel implements PropertyChan
                 serverTags.save();
             } catch (SplatException e) {
                 // TODO Auto-generated catch block
-               Logger.warn(this, "could not save tags");
+               logger.warning( "could not save tags");
             }
 
         }
@@ -881,7 +884,7 @@ public abstract class AbstractServerPanel extends JPanel implements PropertyChan
                 serverTags.save();
             } catch (SplatException e) {
                 // TODO Auto-generated catch block
-               Logger.warn(this, "could not save tags");
+               logger.warning( "could not save tags");
             }
 
          

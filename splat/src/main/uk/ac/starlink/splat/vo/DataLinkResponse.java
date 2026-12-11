@@ -2,10 +2,10 @@ package uk.ac.starlink.splat.vo;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.logging.Logger;
 
 import org.xml.sax.SAXException;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.table.ColumnInfo;
 import uk.ac.starlink.table.StarTable;
@@ -17,6 +17,9 @@ import uk.ac.starlink.votable.VOElementFactory;
 import uk.ac.starlink.votable.VOTableBuilder;
 
 public class DataLinkResponse {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vo.DataLinkResponse" );
+
 
 
 	private StarTable linksTable;
@@ -105,7 +108,7 @@ public class DataLinkResponse {
 		/*	if (count == 1) { // it's probably an error message, so send the error.
 			error = (String) linksTable.getCell(0, errorMessageIndex);
 			if (error != null && !error.isEmpty()) {
-				Logger.info(this,  error);
+				logger.info( error);
 				throw new SplatException( error);
 			}
 		}
@@ -117,7 +120,7 @@ public class DataLinkResponse {
 				if (errorMessageIndex != -1 ) {
 					error = (String) linksTable.getCell(i, errorMessageIndex);
 					if (error != null && !error.isEmpty()) {
-						Logger.info(this,  error);
+						logger.info( error);
 						throw new SplatException( error);
 					}
 				}
@@ -126,7 +129,7 @@ public class DataLinkResponse {
 		}
 		/*if (error != null && !error.isEmpty()) {
 			error=semantics+" link not found";
-			Logger.info(this, error);
+			logger.info( error);
 			throw new SplatException( error);
 		}*/
 		throw new SplatException("Not Found");
@@ -143,7 +146,7 @@ public class DataLinkResponse {
 				if (errorMessageIndex != -1 ) {
 					String error = (String) linksTable.getCell(i, errorMessageIndex);
 					if (error != null) {
-						Logger.info(this,  error);
+						logger.info( error);
 						throw new SplatException( error);
 					}
 				}

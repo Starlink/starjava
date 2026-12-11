@@ -5,8 +5,8 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Set;
+import java.util.logging.Logger;
 
-import jsky.util.Logger;
 import uk.ac.starlink.votable.ParamElement;
 import uk.ac.starlink.votable.VOElement;
 
@@ -23,6 +23,9 @@ import uk.ac.starlink.votable.VOElement;
 
 
 public class DataLinkServiceResource {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vo.DataLinkServiceResource" );
+
 
 	private String refID=null;  		    // the reference in the  XML ID attribute of a service
 	private String refFieldID=null;			// to reference the XML ID attribute of a FIELD
@@ -45,7 +48,7 @@ public class DataLinkServiceResource {
 
 		groupParams= new ArrayList<ParamElement>();
 		refID=voel.getAttribute("ID");
-		Logger.info(this, "refID="+refID);
+		logger.info( "refID="+refID);
 		addResource( voel );	
 
 	}
@@ -95,7 +98,7 @@ public class DataLinkServiceResource {
 				refFieldID = pel.getAttribute("ref");  // the pubDID is a reference to a field in the results table
 				if (refFieldID == null || refFieldID.isEmpty())  
 					refFieldID=pel.getAttribute("value");   // the value is the pubDID
-				Logger.info(this, "fieldrefID="+refFieldID);
+				logger.info( "fieldrefID="+refFieldID);
 			} else {
 				addGroupParam(pel);
 
@@ -210,7 +213,7 @@ public class DataLinkServiceResource {
                         }
 
                     } catch (UnsupportedEncodingException e) {
-                    	Logger.warn(this, e.getMessage());
+                    	logger.warning( e.getMessage());
                         return "";
                     }                                     
                 }
