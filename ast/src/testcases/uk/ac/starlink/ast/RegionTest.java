@@ -31,17 +31,23 @@ public class RegionTest extends TestCase {
         assertSameShape( unit, new Circle( frm, new double[] { 0, 0 } ,
                                                 new double[] { 0, 1 }, null ) );
 
+        // A short array gives AST__DIMIN, not IllegalArgumentException
+        // (astjava's rust-c-differences, "Array arguments shorter than needed").
         try {
             new Circle( frm, new double[ 1 ], 1., null );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__DIMIN, e.getStatus() );
         }
+        // An unknown form gives C's AST__BADIN, not IllegalArgumentException
+        // (astjava's JniastRegionTest).
         try {
             new Circle( frm, 2, new double[ 2 ], new double[ 2 ], null );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__BADIN, e.getStatus() );
         }
     }
 
@@ -81,12 +87,15 @@ public class RegionTest extends TestCase {
         Region intersect = new CmpRegion( box, pos, CmpRegion.AST__AND );
         assertBounds( intersect, 0, 0, 1, 1 );
 
+        // A short array gives AST__DIMIN, not IllegalArgumentException
+        // (astjava's rust-c-differences, "Array arguments shorter than needed").
         try {
            new Interval( new Frame( 3 ), new double[ 2 ], new double[ 3 ],
                          null );
            fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__DIMIN, e.getStatus() );
         }
     }
 
@@ -101,12 +110,15 @@ public class RegionTest extends TestCase {
         assertBounds( plist, 1, 101, 4, 104 );
         plist = new PointList( frm, 4, points, box( .01, .01, .01, .01 ) );
 
+        // A short array gives AST__DIMIN, not IllegalArgumentException
+        // (astjava's rust-c-differences, "Array arguments shorter than needed").
         try {
             new PointList( frm, 4, new double[][] { { 1, 2, 3, 4 },
                                                     { 1, 2, 3 } }, null );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__DIMIN, e.getStatus() );
         }
         try {
             new PointList( new Frame( 3 ), 4,
@@ -114,14 +126,17 @@ public class RegionTest extends TestCase {
                            null );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__DIMIN, e.getStatus() );
         }
+        // A null element gives NullPointerException, not
+        // IllegalArgumentException (astjava's JniastRegionTest).
         try {
             new PointList( frm, 4, new double[][] { { 1, 2, 3, 4 }, null },
                            null );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( NullPointerException e ) {
         }
     }
 
@@ -256,20 +271,26 @@ public class RegionTest extends TestCase {
                                        true, 2, lbnd, ubnd, inD, Math.E ) );
         assertArrayEquals( new double[] { 99., Math.E, 99., 99. }, inD );
 
+        // C's check of the dimensions, AST__NGDIN, comes before that of the
+        // short lbnd (astjava's rust-c-differences, "Array arguments shorter
+        // than needed").
         try {
             region.maskI( null, true, 3, lbnd, ubnd, new int[ 4 ], -1 );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
-            // not enough elements in lbnd
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__NGDIN, e.getStatus() );
         }
 
+        // A short array gives AST__DIMIN, not IllegalArgumentException
+        // (astjava's rust-c-differences, "Array arguments shorter than needed").
         try {
             region.maskD( map, false, 2, lbnd, ubnd, new double[ 3 ], -1. );
             fail();
         }
-        catch ( IllegalArgumentException e ) {
+        catch ( AstException e ) {
             // not enough arguments in in array
+            assertEquals( AstException.AST__DIMIN, e.getStatus() );
         }
     }
 

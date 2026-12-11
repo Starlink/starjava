@@ -6,6 +6,7 @@ import java.io.IOException;
 import javax.xml.transform.Source;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.stream.StreamSource;
+import uk.ac.starlink.ast.AstException;
 import uk.ac.starlink.ast.AstObject;
 import uk.ac.starlink.ast.Frame;
 import uk.ac.starlink.ast.FrameSet;
@@ -103,6 +104,25 @@ public class XAstTest extends TestCase {
         discoEl.setAttribute( XAstNames.VALUE, Double.toString( discoVal ) );
         pcdEl.appendChild( discoEl );
         doc.appendChild( pcdEl );
+
+        // A PcdMap needs two inputs and two outputs, which C refuses to read
+        // without (astjava's rust-c-differences, "Numbers of inputs and
+        // outputs a Mapping's class cannot have").
+        try {
+            xr.makeAst( pcdEl );
+            fail();
+        }
+        catch ( AstException e ) {
+            assertEquals( AstException.AST__LDERR, e.getStatus() );
+        }
+        // Give it Nin = 2, in its Mapping part, to read the Disco default.
+        Element ninEl = doc.createElement( XAstNames.ATTRIBUTE );
+        ninEl.setAttribute( XAstNames.NAME, "Nin" );
+        ninEl.setAttribute( XAstNames.VALUE, "2" );
+        pcdEl.insertBefore( ninEl, discoEl );
+        Element isaEl = doc.createElement( XAstNames.ISA );
+        isaEl.setAttribute( XAstNames.CLASS, "Mapping" );
+        pcdEl.insertBefore( isaEl, discoEl );
 
         PcdMap pcd1 = (PcdMap) xr.makeAst( pcdEl );
         assertEquals( pcd1.getDisco(), discoVal );
