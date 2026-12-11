@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
+import java.util.logging.Logger;
 
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
@@ -49,7 +50,6 @@ import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.iface.BasicStarPopupTable;
 import uk.ac.starlink.table.ColumnInfo;
 import uk.ac.starlink.table.DescribedValue;
@@ -59,6 +59,9 @@ import uk.ac.starlink.table.gui.StarTableModel;
 import uk.ac.starlink.util.TemporaryFileDataSource;
 
 public class StarPopupTable extends  BasicStarPopupTable  {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vo.StarPopupTable" );
+
  
   
     //final KeyStroke stroke = KeyStroke.getKeyStroke(KeyEvent.VK_C, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask());
@@ -125,7 +128,7 @@ public class StarPopupTable extends  BasicStarPopupTable  {
                }
            } catch (Exception e) {
                // do nothing, the value will be an empty string
-               Logger.info("debug", e.getMessage());
+               logger.info( e.getMessage());
            }
 
            if (model.getColumnName(c).equalsIgnoreCase("preview")) {

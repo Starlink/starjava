@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.logging.Logger;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.util.Utilities;
 import uk.ac.starlink.table.BeanStarTable;
@@ -34,6 +34,9 @@ import uk.ac.starlink.vo.RegResource;
  *
  */
 public abstract class AbstractServerList {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vo.AbstractServerList" );
+
     
     private HashMap<String, SSAPRegResource> serverList = new HashMap<String, SSAPRegResource>();
     
@@ -410,7 +413,7 @@ public abstract class AbstractServerList {
                 break; // End of list.
             }
             catch ( NoSuchElementException e ) {
-                Logger.info(this, "Failed to read server list " +
+                logger.info( "Failed to read server list " +
                         " (old-style or invalid):  '" +
                         e.getMessage() + "'"  );
                 ok = false;
