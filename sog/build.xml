@@ -197,8 +197,8 @@
     <!-- JSky -->
     <pathelement location="${star.jar.dir}/jsky/jsky.jar"/>
 
-    <!-- JNIAST -->
-    <pathelement location="${star.jar.dir}/jniast/jniast.jar"/>
+    <!-- AST -->
+    <pathelement location="${star.jar.dir}/ast/starlink-ast.jar"/>
 
     <!-- NDArray-->
     <pathelement location="${star.jar.dir}/array/array.jar"/>
@@ -239,7 +239,7 @@
     <pathelement location="${star.build.dir}/fits/lib/fits/fits.jar"/>
     <pathelement location="${star.build.dir}/hds/lib/hds/hds.jar"/>
     <pathelement location="${star.build.dir}/diva/lib/diva/diva.jar"/>
-    <pathelement location="${star.build.dir}/jniast/lib/jniast/jniast.jar"/>
+    <pathelement location="${star.build.dir}/ast/lib/ast/starlink-ast.jar"/>
     <pathelement location="${star.build.dir}/astgui/lib/astgui/astgui.jar"/>
   </extclasspath>
 
@@ -325,12 +325,12 @@
 
     <fail message="No NDArray available" unless="array.present"/>
 
-    <!--  Need JNIAST -->
-    <available property="jniast.present"
+    <!--  Need AST -->
+    <available property="ast.present"
                classpathref="classpath"
                classname="uk.ac.starlink.ast.Grf"/>
 
-    <fail message="No JNIAST available" unless="jniast.present"/>
+    <fail message="No AST available" unless="ast.present"/>
 
     <!--  Need NDX -->
     <available property="ndx.present"
@@ -537,7 +537,7 @@
          <extension name="NDX" href="ndx.jnlp"/>
          <extension name="JAIUTIL" href="jaiutil.jnlp"/>
          <extension name="HDS" href="hds.jnlp"/> 
-         <extension name="JNIAST" href="jniast.jnlp"/>
+         <extension name="AST" href="ast.jnlp"/>
          <extension name="SOAPSERVER" href="soapserver.jnlp"/>
          <extension name="ASTGUI" href="astgui.jnlp"/>
        </resources>

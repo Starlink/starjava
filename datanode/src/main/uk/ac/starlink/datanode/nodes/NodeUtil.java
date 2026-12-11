@@ -70,10 +70,9 @@ public class NodeUtil {
     }
 
     /**
-     * Indicates whether the JNIAST package is present.  It might not be
-     * if the native libraries for this platform have not been installed.
+     * Indicates whether the AST package is present.
      *
-     * @return  true iff JNIAST is available
+     * @return  true iff AST is available
      */
     public static boolean hasAST() {
         if ( hasAST_ == null ) {

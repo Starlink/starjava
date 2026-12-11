@@ -232,7 +232,7 @@ public class SplatBrowserMain
         //  Make interface visible. Do this from an event thread as
         //  parts of the GUI could be realized before returning (not
         //  thread safe).
-        final boolean checkjniast = ! ignoreErrors.booleanValue();
+        final boolean checkast = ! ignoreErrors.booleanValue();
         SwingUtilities.invokeLater( new Runnable() {
                 public void run()
                 {
@@ -240,9 +240,9 @@ public class SplatBrowserMain
                                                 action, dispax, selectax,
                                                 communicator );
                     browser.setVisible( true );
-                    if ( checkjniast ) {
+                    if ( checkast ) {
                         if ( ! ASTJ.isAvailable() ) {
-                            System.out.println( "No JNIAST support, " +
+                            System.out.println( "No AST support, " +
                                                 "no point in continuing" +
                                                 " (--ignore 1 to ignore)" );
                             System.exit( 1 );

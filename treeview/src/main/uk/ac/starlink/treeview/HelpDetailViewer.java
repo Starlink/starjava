@@ -50,8 +50,8 @@ class HelpDetailViewer extends ApplicationDetailViewer {
         addText( "Mark Taylor" );
 
         addSubHead( "Optional components" );
-        addKeyedItem( "JNIAST", NodeUtil.hasAST() ? "installed" 
-                                                  : "not installed" );
+        addKeyedItem( "AST", NodeUtil.hasAST() ? "installed"
+                                               : "not installed" );
         addKeyedItem( "JNIHDS", NodeUtil.hasHDS() ? "installed" 
                                                   : "not installed" );
         addKeyedItem( "JAI", NodeUtil.hasJAI() ? "installed" 

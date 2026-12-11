@@ -437,7 +437,7 @@ public class SOGNavigatorImageDisplay
     protected void initWCS()
     {
         if ( getFitsImage() != null ) {
-            // If we have JNIAST available might as well use it's superior
+            // If we have AST available might as well use it's superior
             // facilities for WCS.
             if ( AstPackage.isAvailable() ) {
                 try {
@@ -527,7 +527,7 @@ public class SOGNavigatorImageDisplay
                                       getImageHeight() ) );
         }
         else {
-            throw new AstException( "Failed to read FITS WCS using JNIAST" );
+            throw new AstException( "Failed to read FITS WCS using AST" );
         }
     }
 

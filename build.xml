@@ -162,8 +162,8 @@
     <echo message="Executing CONNECT target: ${what}"/>
     <ant dir="./connect" target="${what}"/>
 
-    <echo message="Executing JNIAST target: ${what}"/>
-    <ant dir="./jniast" target="${what}"/>
+    <echo message="Executing AST target: ${what}"/>
+    <ant dir="./ast" target="${what}"/>
 
     <echo message="Executing Pal target: ${what}"/>
     <ant dir="./pal" target="${what}"/>
@@ -500,10 +500,6 @@
       </packageset>
 
       <packageset dir="connect/build/java" defaultexcludes="yes">
-         <include name="**"/>
-      </packageset>
-
-      <packageset dir="jniast/build/java" defaultexcludes="yes">
          <include name="**"/>
       </packageset>
 
