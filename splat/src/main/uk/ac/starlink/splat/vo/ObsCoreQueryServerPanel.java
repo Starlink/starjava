@@ -27,13 +27,6 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import jsky.catalog.BasicQueryArgs;
-import jsky.catalog.QueryArgs;
-import jsky.catalog.QueryResult;
-import jsky.catalog.TableQueryResult;
-import jsky.catalog.skycat.SkycatCatalog;
-import jsky.coords.Coordinates;
-import jsky.coords.WorldCoords;
 import uk.ac.starlink.splat.iface.AbstractServerPanel;
 import uk.ac.starlink.splat.util.Sexagesimal;
 import uk.ac.starlink.table.StarTable;
@@ -124,14 +117,6 @@ public class ObsCoreQueryServerPanel extends AbstractServerPanel implements Acti
     private JTextArea querytext;
     private String queryParams=queryPrefix;
 
-    /** NED name resolver catalogue */
-    protected SkycatCatalog nedCatalogue = null;
-
-    /** SIMBAD name resolver catalogue */
-    protected SkycatCatalog simbadCatalogue = null;
-
-    /** The current name resolver, if using Skycat method */
-    protected SkycatCatalog resolverCatalogue = null;
     
     
     public ObsCoreQueryServerPanel( ObsCoreServerList list , Dimension size )
@@ -526,16 +511,6 @@ public class ObsCoreQueryServerPanel extends AbstractServerPanel implements Acti
        
         if ( name != null && name.length() > 0 ) {
 
-            QueryArgs qargs = null;
-            if ( resolverCatalogue != null ) {
-                //  Skycat resolver.
-                qargs = new BasicQueryArgs( resolverCatalogue );
-
-                // If objectName has spaces we should protect them.
-                name = name.replaceAll( " ", "%20" );
-                qargs.setId( name );
-            }
-            final QueryArgs queryArgs = qargs;
             final String objectName = name;
 
             Thread thread = new Thread( "Name server" )
@@ -543,32 +518,15 @@ public class ObsCoreQueryServerPanel extends AbstractServerPanel implements Acti
                 public void run()
                 {
                     try {
-                        if ( queryArgs == null ) {
-                            ResolverInfo info =
-                                    ResolverInfo.resolve( objectName );
-                            String[] radec =
-                                    Sexagesimal.format( info.getRaDegrees(),
-                                            info.getDecDegrees() );
-                          
-                            raField.setText( radec[0] );
-                            decField.setText( radec[1] );
-                            nameField.setForeground(Color.black);                                                  
-                        }
-                        else {
-                            QueryResult r =
-                                    resolverCatalogue.query( queryArgs );
-                            if ( r instanceof TableQueryResult ) {
-                                Coordinates coords =
-                                        ((TableQueryResult) r).getCoordinates( 0 );
-                                if ( coords instanceof WorldCoords ) {
-                                    //  Enter values into RA and Dec fields.
-                                    String[] radec =
-                                            ((WorldCoords) coords).format();
-                                    raField.setText( radec[0] );
-                                    decField.setText( radec[1] );                                                             
-                                }
-                            }
-                        }
+                        ResolverInfo info =
+                                ResolverInfo.resolve( objectName );
+                        String[] radec =
+                                Sexagesimal.format( info.getRaDegrees(),
+                                        info.getDecDegrees() );
+                      
+                        raField.setText( radec[0] );
+                        decField.setText( radec[1] );
+                        nameField.setForeground(Color.black);                                                  
                     }
                     catch (Exception e) {
                         ErrorDialog.showError( null, e );
