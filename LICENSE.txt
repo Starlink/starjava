@@ -9,14 +9,14 @@ This license is hereby asserted to apply to all the original
 (non-third-party) source code and associated files in the packages
 from this starjava repository, specifically:
 
-   array      ecsv     help      pal         srb       ttools
-   astgui     feather  jniast    parquet     startask  util
-   astrogrid  fits     jnihds    pds         table     vo
-   auth       frog     jnikappa  plastic     task      votable
-   cdf        gbin     jpcs      registry    tfcat     xdoc
-   coco       hapi     mirage    rv          tjoin
-   connect    hds      ndtools   soapserver  topcat
-   datanode   hdx      ndx       splat       treeview
+   array      datanode  hdx       pal         srb       ttools
+   ast        ecsv      help      parquet     startask  util
+   astgui     feather   jnihds    pds         table     vo
+   astrogrid  fits      jnikappa  plastic     task      votable
+   auth       frog      jpcs      registry    tfcat     xdoc
+   cdf        gbin      mirage    rv          tjoin
+   coco       hapi      ndtools   soapserver  topcat
+   connect    hds       ndx       splat       treeview
 
 In particular this license applies to all the java classes in
 or under the uk.ac.starlink namespace.
