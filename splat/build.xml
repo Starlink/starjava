@@ -257,9 +257,6 @@
     <!-- DATANODE -->
     <pathelement location="${star.jar.dir}/datanode/datanode.jar"/>
 
-    <!-- JSKY -->
-    <pathelement location="${star.jar.dir}/jsky/jsky.jar"/>
-
     <!-- HELP -->
     <pathelement location="${star.jar.dir}/help/help.jar"/>
 
@@ -816,7 +813,6 @@ JNI libraries not built (NDF library not installed in ${stardev})"
          <j2se version="1.6+"/>
          <jar href="splat/splat.jar" main="true"/>
          <extension name="SPLAT-PARTS" href="splat-parts.jnlp"/>
-         <extension name="JSKY-PARTS" href="jsky-parts.jnlp"/>
        </resources>
        <application_desc main_class="uk.ac.starlink.splat.SplatMain"/>
      </jnlp>
