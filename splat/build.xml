@@ -963,7 +963,8 @@ JNI libraries not built (NDF library not installed in ${stardev})"
            maxparallel="50">
        <fileset dir="${dist.bin}"/>
     </chmod>
-    <chmod perm="ugo+rx" dir="${dist.lib}" type="file" includes="libsplat*"
+    <chmod perm="ugo+rx" dir="${dist.lib}" type="file"
+           includes="**/libsplat.* **/*.dylib"
            failonerror="${chmod.fail}" maxparallel="50"/>
   </target>
 
@@ -1189,6 +1190,10 @@ JNI libraries not built (NDF library not installed in ${stardev})"
         <include name="**/*.jar"/>
         <include name="**/*.zip"/>
         <include name="**/libsplat.*"/>
+        <!-- Libraries and licences unpacked beside libsplat from an
+         !   architecture's splat_libs.jar -->
+        <include name="**/*.dylib"/>
+        <include name="**/*.LICENCE"/>
       </fileset>
     </loggedcopy>
     <echo file="${install.log}" append="true">${star.lib.pkg}

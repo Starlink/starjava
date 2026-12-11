@@ -15,11 +15,11 @@
       export LINK_MODE
       export SET_SHR_ID
       export MAC_ARCH
+      export MAC_MIN
 
 #  Java system exports (set by build.xml).
       export JAVA_SYSTEM
       export JAVA_HOME
-      export STARJAVA_LIB
 
       echo "Running MK script..."
 
@@ -82,7 +82,10 @@
 #    (libyaml, libgc) are copied beside libsplat with @loader_path
 #    install names, so that the library loads with no Starlink
 #    installation. Re-signing is needed after install_name_tool on
-#    arm64. -lz is for HDF5.
+#    arm64. -lz is for HDF5. MAC_MIN, the oldest macOS the library
+#    supports, can be no older than that of any library linked: the
+#    Starlink 2025A archives were built for 11.0, its libyaml for 12.0
+#    and its libgc for 14.0.
 #  ---------------
             MacOSX)
                case "$JAVA_SYSTEM" in
@@ -93,12 +96,13 @@
                      MAC_ARCH="$JAVA_SYSTEM"
                      ;;
                esac
+               MAC_MIN='14.0'
                LDFLAGS=${LDFLAGS:=}
                LINK_MODE='archive'
                SET_SHR_ID='f() { install_name_tool -id @loader_path/$$2 $$1 && codesign -f -s - $$1; }; f'
-               BLD_SHR='f() { $(CC) $(LDFLAGS) -arch $(MAC_ARCH) -dynamiclib -install_name @loader_path/`basename $$1` -o $$1 $$2 $$3 -lz -lm -lc; }; f'
+               BLD_SHR='f() { $(CC) $(LDFLAGS) -arch $(MAC_ARCH) -mmacosx-version-min=$(MAC_MIN) -dynamiclib -install_name @loader_path/`basename $$1` -o $$1 $$2 $$3 -lz -lm -lc; }; f'
                CC='cc'
-               CFLAGS='-arch $(MAC_ARCH) -I. $(ADDINCS) -I$(JAVA_INCLUDE) -I$(JAVA_SYSTEM_INCLUDE) -I$(STAR_INC) -g -fPIC'
+               CFLAGS='-arch $(MAC_ARCH) -mmacosx-version-min=$(MAC_MIN) -I. $(ADDINCS) -I$(JAVA_INCLUDE) -I$(JAVA_SYSTEM_INCLUDE) -I$(STAR_INC) -g -fPIC'
                SHARE='.jnilib'
                f="`find $JAVA_HOME -name jni.h | head -1`"
                JAVA_INCLUDE="`dirname $f`"

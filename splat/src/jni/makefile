@@ -125,6 +125,11 @@ OBJECT_FILES = $(C_ROUTINES:.c=.o)
 #        shareable libraries are copied next to the shareable library,
 #        given the install name that $(SET_SHR_ID) sets (its arguments
 #        are the copy and its file name) and linked against.
+#
+#  In either mode, the licence of each library linked in, when there is
+#  a <library>.LICENCE file (such as libhdf5.LICENCE) in this directory,
+#  is copied next to the shareable library; <library> is the file name
+#  without its extension and version (libgc.1.dylib gives libgc).
 
 LINK_MODE = extract
 SET_SHR_ID = :
@@ -147,6 +152,7 @@ $(SHAREABLE_LIBRARY): $(C_ROUTINES) $(OBJECT_FILES) $(LINK_SCRIPT)
 	      fi; \
 	   done; \
 	   $(BLD_SHR) $@ '$(OBJECT_FILES) $(JAVA_SHAREABLES)' "$$archives $$shareables"; \
+	   linked="$$archives $$shareables"; \
 	else \
 	   mkdir temp; \
 	   (cd temp; \
@@ -158,17 +164,30 @@ $(SHAREABLE_LIBRARY): $(C_ROUTINES) $(OBJECT_FILES) $(LINK_SCRIPT)
 	   done); \
 	   $(BLD_SHR) $@ '$(OBJECT_FILES) temp/*.o $(JAVA_SHAREABLES)' ''; \
 	   rm -r -f temp; \
-	fi
+	   linked="`./$(LINK_SCRIPT)`"; \
+	fi; \
+	for f in $$linked ""; do \
+	   if test -n "$$f"; then \
+	      lib="`basename $$f | sed -E -e 's/\.(a|dylib|so)$$//' -e 's/[.-][0-9].*$$//'`"; \
+	      if test -r $$lib.LICENCE; then \
+	         echo "Copying $$lib.LICENCE"; \
+	         rm -f $(TARGET_LIB)/$$lib.LICENCE; \
+	         cp $$lib.LICENCE $(TARGET_LIB)/$$lib.LICENCE; \
+	      fi; \
+	   fi; \
+	done
 
 #  star/mem.h (included by f77.h) includes <gc.h> when Starlink was
 #  configured with libgc, but an installation may not ship gc.h. mem.h
 #  uses gc.h only for GC_INIT, which starMemInit calls; this library
 #  never calls starMemInit, so garbage collection is never enabled and
 #  an empty gc.h in the build directory (found through -I.) serves when
-#  $(STAR_INC) has none.
+#  $(STAR_INC) has none. The stamp file records that this was done, so
+#  that the object is not rebuilt on every run when gc.h is installed.
 
-gc.h:
+gc_h.stamp:
 	if test ! -r $(STAR_INC)/gc.h; then touch gc.h; fi
+	touch gc_h.stamp
 
 #  build: build the shareable library.
 
@@ -177,7 +196,7 @@ build: $(BUILT_FILES)
 #  clean: clean up the source directory.
 
 clean:
-	@- rm -f $(OBJECT_FILES) gc.h
+	@- rm -f $(OBJECT_FILES) gc.h gc_h.stamp
 
 #  unbuild: perform a clean and also remove the shareable library
 
@@ -186,4 +205,4 @@ unbuild: clean
 
 #  Include file dependencies.
 
-NDFJImpl.o: uk_ac_starlink_splat_imagedata_NDFJ.h NDFJImplGet.h gc.h
+NDFJImpl.o: uk_ac_starlink_splat_imagedata_NDFJ.h NDFJImplGet.h gc_h.stamp
