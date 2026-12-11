@@ -78,8 +78,8 @@ public class NDFJ
 
     /**
      *  Load the shareable libraries that contains the NDF code and all
-     *  its dependencies. Note this will never work for JWS, unless
-     *  the shareable library has its dependency on JNIAST removed.
+     *  its dependencies. If they cannot be loaded there is no native
+     *  NDF support.
      */
     static {
         try {
@@ -643,61 +643,53 @@ public class NDFJ
     // ===================
 
     /**
-     * Create an AST FrameSet from the NDF WCS component. This is
-     * passed as a long pointer reference through the JNI interface
-     * for speed (encoding/decoding this as a character was too
-     * slow) and is then assigned to a local FrameSet sub-class.
+     * Create an AST FrameSet from the NDF WCS component. The native
+     * code passes the FrameSet through the JNI interface as text, an
+     * array of the lines of its AST native dump, which is read with an
+     * ASTChannel.
+     *
+     * @return the FrameSet, or null if it cannot be read
      */
     protected FrameSet getAst( int ident )
     {
-//         try {
-//             String[] astArray = nGetAstArray( ident );
-//             if ( astArray != null ) {
-//                 ASTChannel chan = new ASTChannel( astArray );
-//                 return (FrameSet) chan.read();
-//             }
-//         }
-//         catch (Exception e) {
-//             e.printStackTrace();
-//         }
-//         return null;
-
-        long pointer = nGetAst( ident );
-        return new NDFJFrameSet( pointer );
+        try {
+            String[] astArray = nGetAstArray( ident );
+            if ( astArray != null ) {
+                ASTChannel chan = new ASTChannel( astArray );
+                return (FrameSet) chan.read();
+            }
+        }
+        catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     /**
-     * Write an AST FrameSet into an NDF.
+     * Write an AST FrameSet into an NDF. The FrameSet is passed through
+     * the JNI interface as text, an array of the lines of its AST native
+     * dump, written with an ASTChannel.
      */
     protected void setAst( int ident, FrameSet wcs )
     {
-        // We need to create an String array version of an AST
-        // FrameSet and write this safe version, if the FrameSet is
-        // not a instance of NDFJFrameSet. In that case we can cheat
-        // by getting at the internal pointer.
-        if ( wcs instanceof NDFJFrameSet ) {
-            nSetAst( ident, ((NDFJFrameSet) wcs).getPointer() );
+        try {
+            String[] astArray = new String[1];
+            ASTChannel chan = new ASTChannel( astArray );
+            int nwrite = chan.write( wcs );
+            if ( nwrite > 0 ) {
+                //  The dummy channel now knows how much space is
+                //  required.
+                astArray = new String[chan.getIndex()];
+                chan.setArray( astArray );
+                nwrite = chan.write( wcs );
+                nSetAstArray( ident, astArray );
+            }
+            if ( nwrite == 0 ) {
+                logger.warning( "Failed to save WCS to NDF" );
+            }
         }
-        else {
-            try {
-                String[] astArray = new String[1];
-                ASTChannel chan = new ASTChannel( astArray );
-                int nwrite = chan.write( wcs );
-                if ( nwrite > 0 ) {
-                    //  The dummy channel now knows how much space is
-                    //  required.
-                    astArray = new String[chan.getIndex()];
-                    chan.setArray( astArray );
-                    nwrite = chan.write( wcs );
-                    nSetAstArray( ident, astArray );
-                }
-                if ( nwrite == 0 ) {
-                    logger.warning( "Failed to save WCS to NDF" );
-                }
-            }
-            catch (Exception e) {
-                e.printStackTrace();
-            }
+        catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -1016,15 +1008,6 @@ public class NDFJ
     protected synchronized static native String[] nGetAstArray( int ident );
 
     /**
-     * Get a long value that holds a pointer to the NDF AST FrameSet.
-     *
-     * @param ident The NDF identifier.
-     *
-     * @return long the FrameSet pointer.
-     */
-    protected synchronized static native long nGetAst( int ident );
-
-    /**
      * Set the NDF AST Frameset.
      *
      * @param ident the NDF identifier.
@@ -1033,15 +1016,6 @@ public class NDFJ
      */
     protected synchronized static native void
         nSetAstArray( int ident, String[] wcsArray );
-
-    /**
-     * Set the NDF AST Frameset.
-     *
-     * @param ident the NDF identifier.
-     * @param pointer the FrameSet pointer.
-     */
-    protected synchronized static native void nSetAst( int ident,
-                                                       long pointer );
 
     /**
      *  Get the value of a character component.

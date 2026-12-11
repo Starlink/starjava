@@ -51,16 +51,12 @@ fi
 
 #  Ok, now create the actual list. The main problem is that libraries
 #  are identified using the "-l" form, whereas we need the full names
-#  to extract the ".o" files. The list also contains a reference to
-#  the AST libraries that we need to remove (get these from JNIAST).
+#  to extract the ".o" files. The list includes the AST libraries,
+#  which the shareable library needs to read and write NDF WCS.
 
 list=""
 for f in `ndf_link` ""; do
    case "$f" in
-      -l*grf*)
-         ;;
-      -l*ast*)
-         ;;
       -l*) 
          libname="`echo $f | sed 's:-l:lib:'`.a"
          if test "$libname" != ""; then
