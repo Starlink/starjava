@@ -113,20 +113,62 @@ OBJECT_FILES = $(C_ROUTINES:.c=.o)
 #  we need to include all of NDF and its AST dependencies. These are
 #  all expected to be in $(STAR_LIB) or $(ADDLIBS). See the
 #  "splat_libraries" script for details.
+#
+#  How the libraries go in depends on LINK_MODE:
+#
+#     extract: the objects of every archive are extracted and all of
+#        them are linked into the shareable library.
+#
+#     archive: the archives are given to the linker, which takes only
+#        the members that are needed (the macOS linker searches the
+#        archives repeatedly, so their order does not matter). Libraries that the installation has only as
+#        shareable libraries are copied next to the shareable library,
+#        given the install name that $(SET_SHR_ID) sets (its arguments
+#        are the copy and its file name) and linked against.
+
+LINK_MODE = extract
+SET_SHR_ID = :
 
 SHAREABLE_LIBRARY = $(TARGET_LIB)/lib$(PKG_NAME)$(SHARE)
 
 $(SHAREABLE_LIBRARY): $(C_ROUTINES) $(OBJECT_FILES) $(LINK_SCRIPT)
-	- mkdir temp
-	(cd temp; \
-	   for f in `../$(LINK_SCRIPT)` ""; do \
-	      echo "Processing $$f"; \
+	if test "$(LINK_MODE)" = "archive"; then \
+	   archives="`./$(LINK_SCRIPT)`"; \
+	   shareables=""; \
+	   for f in `./$(LINK_SCRIPT) -shareable` ""; do \
 	      if test -n "$$f"; then \
-	         ar x $$f; \
-	      fi;\
-	done)
-	$(BLD_SHR) $@ '$(OBJECT_FILES) temp/*.o $(JAVA_SHAREABLES)' '';\
-	rm -r -f temp
+	         name="`basename $$f`"; \
+	         echo "Bundling $$f"; \
+	         rm -f $(TARGET_LIB)/$$name; \
+	         cp $$f $(TARGET_LIB)/$$name; \
+	         chmod u+w $(TARGET_LIB)/$$name; \
+	         $(SET_SHR_ID) $(TARGET_LIB)/$$name $$name; \
+	         shareables="$$shareables $(TARGET_LIB)/$$name"; \
+	      fi; \
+	   done; \
+	   $(BLD_SHR) $@ '$(OBJECT_FILES) $(JAVA_SHAREABLES)' "$$archives $$shareables"; \
+	else \
+	   mkdir temp; \
+	   (cd temp; \
+	      for f in `../$(LINK_SCRIPT)` ""; do \
+	         echo "Processing $$f"; \
+	         if test -n "$$f"; then \
+	            ar x $$f; \
+	         fi;\
+	   done); \
+	   $(BLD_SHR) $@ '$(OBJECT_FILES) temp/*.o $(JAVA_SHAREABLES)' ''; \
+	   rm -r -f temp; \
+	fi
+
+#  star/mem.h (included by f77.h) includes <gc.h> when Starlink was
+#  configured with libgc, but an installation may not ship gc.h. mem.h
+#  uses gc.h only for GC_INIT, which starMemInit calls; this library
+#  never calls starMemInit, so garbage collection is never enabled and
+#  an empty gc.h in the build directory (found through -I.) serves when
+#  $(STAR_INC) has none.
+
+gc.h:
+	if test ! -r $(STAR_INC)/gc.h; then touch gc.h; fi
 
 #  build: build the shareable library.
 
@@ -135,7 +177,7 @@ build: $(BUILT_FILES)
 #  clean: clean up the source directory.
 
 clean:
-	@- rm -f $(OBJECT_FILES)
+	@- rm -f $(OBJECT_FILES) gc.h
 
 #  unbuild: perform a clean and also remove the shareable library
 
@@ -144,4 +186,4 @@ unbuild: clean
 
 #  Include file dependencies.
 
-NDFJImpl.o: uk_ac_starlink_splat_imagedata_NDFJ.h NDFJImplGet.h
+NDFJImpl.o: uk_ac_starlink_splat_imagedata_NDFJ.h NDFJImplGet.h gc.h

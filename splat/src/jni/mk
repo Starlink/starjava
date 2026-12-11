@@ -12,6 +12,9 @@
       export JAVA_INCLUDE
       export JAVA_SYSTEM_INCLUDE
       export LDFLAGS
+      export LINK_MODE
+      export SET_SHR_ID
+      export MAC_ARCH
 
 #  Java system exports (set by build.xml).
       export JAVA_SYSTEM
@@ -71,22 +74,35 @@
 
 #  Mac OS X systems:
 #  =================
-#  Mac PPC & Intel
-#    Note that Mac fortran compilers tend not to understand -arch
+#  Mac Intel & ARM
+#    JAVA_SYSTEM is the Java os.arch (x86_64 or aarch64, which the
+#    compiler calls arm64). Only the members of the Starlink archives
+#    that are needed are linked, so no Fortran runtime is needed, and
+#    libraries the installation has only as shareable libraries
+#    (libyaml, libgc) are copied beside libsplat with @loader_path
+#    install names, so that the library loads with no Starlink
+#    installation. Re-signing is needed after install_name_tool on
+#    arm64. -lz is for HDF5.
 #  ---------------
             MacOSX)
+               case "$JAVA_SYSTEM" in
+                  aarch64|arm64)
+                     MAC_ARCH='arm64'
+                     ;;
+                  *)
+                     MAC_ARCH="$JAVA_SYSTEM"
+                     ;;
+               esac
                LDFLAGS=${LDFLAGS:=}
-               if test "$JAVA_SYSTEM" = "x86_64"; then
-                  LDFLAGS="$LDFLAGS -m64"
-               fi
-               export LDFLAGS
-               BLD_SHR='f() { $(CC) $(LDFLAGS) -dynamiclib -install_name $(STARJAVA_LIB)/`basename $$1` -single_module -undefined dynamic_lookup -o $$1 $$2 -lm -lc; }; f'
-               CC='gcc'
-               CFLAGS='-I/System/Library/Frameworks/JavaVM.framework/Headers -arch $(JAVA_SYSTEM) -I. $(ADDINCS) -I$(JAVA_INCLUDE) -I$(JAVA_SYSTEM_INCLUDE) -I$(STAR_INC) -g -fPIC'
+               LINK_MODE='archive'
+               SET_SHR_ID='f() { install_name_tool -id @loader_path/$$2 $$1 && codesign -f -s - $$1; }; f'
+               BLD_SHR='f() { $(CC) $(LDFLAGS) -arch $(MAC_ARCH) -dynamiclib -install_name @loader_path/`basename $$1` -o $$1 $$2 $$3 -lz -lm -lc; }; f'
+               CC='cc'
+               CFLAGS='-arch $(MAC_ARCH) -I. $(ADDINCS) -I$(JAVA_INCLUDE) -I$(JAVA_SYSTEM_INCLUDE) -I$(STAR_INC) -g -fPIC'
                SHARE='.jnilib'
-               f="`find $JAVA_HOME -name jni.h`"
+               f="`find $JAVA_HOME -name jni.h | head -1`"
                JAVA_INCLUDE="`dirname $f`"
-               f="`find $JAVA_HOME -name jni_md.h`"
+               f="`find $JAVA_HOME -name jni_md.h | head -1`"
                JAVA_SYSTEM_INCLUDE="`dirname $f`"
                echo "mk: Environment variables defined for $SYSTEM system"
                ;;

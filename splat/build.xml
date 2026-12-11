@@ -562,6 +562,9 @@
     <antcall target="unpack_jni_arch">
       <param name="unpack.arch" value="x86_64"/>
     </antcall>
+    <antcall target="unpack_jni_arch">
+      <param name="unpack.arch" value="aarch64"/>
+    </antcall>
   </target>
 
   <!-- Architecture-specific JNI jar file unpacker, skips if jar file
@@ -595,8 +598,10 @@
     <!-- Extract the existing libraries from the jar file. There may
      !   be more than one library per architecture (i386 Linux and OS X)
      !   and we want to keep the other libraries. The datestamps should
-     !   be in the past otherwise this will fail
+     !   be in the past otherwise this will fail. The source directory
+     !   is created for an architecture that has no jar file yet.
      !-->
+    <mkdir dir="${src.lib.arch}"/>
     <unjar dest="${build.lib.arch}">
       <fileset file="${src.lib.arch}/${name}_libs.jar"/>
     </unjar>
@@ -700,14 +705,15 @@
       <arg line="${mk.action}"/>
     </exec>
 
-    <!-- Mac on ARM or Intel. -->
-    <property name="star.java.system.mac" value="${os.arch}"/>
+    <!-- Mac on ARM or Intel. The condition comes first, as a property
+     !   once set cannot be changed. -->
     <condition property="star.java.system.mac" value="arm64">
       <and>
         <os name="Mac OS X"/>
         <equals arg1="${os.arch}" arg2="aarch64"/>
       </and>
     </condition>
+    <property name="star.java.system.mac" value="${os.arch}"/>
     <exec dir="${build.jni}" executable="${build.jni}/mk" os="Mac OS X">
       <env key="SYSTEM" value="MacOSX"/>
       <env key="STARLINK" value="${stardev}"/>
@@ -715,7 +721,6 @@
       <env key="JAVA_HOME" value="${java.home}/.."/>
       <env key="JAVA_SHAREABLES" value="${java.shareables.osx}"/>
       <env key="TARGET_LIB" value="${build.lib.arch}"/>
-      <env key="STARJAVA_LIB" value="${star.install}/lib/${os.arch}"/>
       <arg line="${mk.action}"/>
     </exec>
 
@@ -881,6 +886,9 @@ JNI libraries not built (NDF library not installed in ${stardev})"
        </resources>
        <resources os="Mac OS X" arch="x86_64">
          <nativelib href="x86_64/${name}_libs.jar"/>
+       </resources>
+       <resources os="Mac OS X" arch="aarch64">
+         <nativelib href="aarch64/${name}_libs.jar"/>
        </resources>
        <resources os="Mac OS X" arch="ppc64">
          <nativelib href="ppc64/${name}_libs.jar"/>

@@ -8,6 +8,17 @@
 #     Generate a list of libraries, by full pathname, that are
 #     required for linking the SPLAT shareable library.
 
+#  Usage:
+#     splat_libraries [-shareable]
+
+#  Description:
+#     Without arguments, lists the static archives (lib<name>.a) for
+#     the libraries that "ndf_link" names. With "-shareable", lists
+#     instead the shareable libraries (lib<name>.dylib, lib<name>.so,
+#     or the first lib<name>.*.dylib or lib<name>.so.*) of those named
+#     libraries that have no static archive in the search directories,
+#     such as libyaml and libgc in a Starlink installation.
+
 #  Type of Module:
 #     Shell script.
 
@@ -57,12 +68,31 @@ fi
 list=""
 for f in `ndf_link` ""; do
    case "$f" in
-      -l*) 
-         libname="`echo $f | sed 's:-l:lib:'`.a"
-         if test "$libname" != ""; then
+      -l*)
+         name="`echo $f | sed 's:-l:lib:'`"
+         archive=""
+         for d in $library_path; do
+            if test -r $d/$name.a; then
+               archive="$d/$name.a"
+               break
+            fi
+         done
+         if test "$1" != "-shareable"; then
+            if test -n "$archive"; then
+               list="${list}$archive "
+            fi
+         elif test -z "$archive"; then
             for d in $library_path; do
-               if test -r $d/$libname; then
-                  list="${list}$d/$libname "
+               shareable=""
+               for s in $d/$name.dylib $d/$name.so $d/$name.*.dylib \
+                        $d/$name.so.*; do
+                  if test -r "$s"; then
+                     shareable="$s"
+                     break
+                  fi
+               done
+               if test -n "$shareable"; then
+                  list="${list}$shareable "
                   break
                fi
             done
