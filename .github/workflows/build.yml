@@ -1,0 +1,75 @@
+# Build and test starjava as README.md describes: the bundled Ant,
+# "build install" then "test" from the top level.  The installation goes
+# to a directory outside the checkout (star.dir); some tests need it, as
+# they load native libraries (JNIHDS) from its lib/<arch> directory.
+#
+# Packages that need JAI (JSky, JAIUtil, SoG, Treeview, FROG) are skipped
+# by the top-level build, since no JAI is installed here.  SPLAT needs the
+# JAXB and javax.activation APIs: Java 8 has them, and for Java 21 their
+# jars are put on CLASSPATH as README.md says, so SPLAT is built and
+# tested on both.
+#
+# Every package's JUnit task has haltonfailure="yes", so a failing test
+# fails that package's Ant build, the top-level build and the job.
+# Tests that need the network run only when the tests.withnet property
+# is set, which is not done here.
+
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Java ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["8", "21"]
+    env:
+      # Headless AWT for the Ant JVM, which runs the unforked tests; as a
+      # system property it is also the java.awt.headless Ant property
+      # that the forked tests are given.
+      ANT_OPTS: -Djava.awt.headless=true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Use this JDK for the bundled Ant
+        run: |
+          echo "STAR_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+          "$JAVA_HOME/bin/java" -version
+
+      - name: Put the JAXB and javax.activation API jars on CLASSPATH
+        if: matrix.java != '8'
+        run: |
+          dir="$RUNNER_TEMP/jaxb"
+          mkdir -p "$dir"
+          cd "$dir"
+          curl -fsSLO https://repo1.maven.org/maven2/javax/xml/bind/jaxb-api/2.3.1/jaxb-api-2.3.1.jar
+          curl -fsSLO https://repo1.maven.org/maven2/javax/activation/javax.activation-api/1.2.0/javax.activation-api-1.2.0.jar
+          sha256sum -c <<'EOF'
+          88b955a0df57880a26a74708bc34f74dcaf8ebf4e78843a28b50eae945732b06  jaxb-api-2.3.1.jar
+          43fdef0b5b6ceb31b0424b208b930c74ab58fac2ceeb7b3f6fd3aeb8b5ca4393  javax.activation-api-1.2.0.jar
+          EOF
+          echo "CLASSPATH=$dir/jaxb-api-2.3.1.jar:$dir/javax.activation-api-1.2.0.jar" >> "$GITHUB_ENV"
+
+      - name: Build and install
+        run: ant/bin/ant -Dstar.dir="$RUNNER_TEMP/star" build install
+
+      - name: Check that SPLAT was built
+        run: test -d splat/build/classes/uk/ac/starlink/splat
+
+      - name: Test
+        run: ant/bin/ant -Dstar.dir="$RUNNER_TEMP/star" test
