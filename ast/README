@@ -1,0 +1,20 @@
+This is the Starlink AST library for Java, package uk.ac.starlink.ast.
+
+The library is starlink-ast, a pure-Java port of the Starlink AST library
+whose API is that of JNIAST, the JNI wrapper it replaces; it needs no
+native libraries.  It is developed at https://github.com/Starlink/astjava
+and kept here as a jar file, src/lib/starlink-ast.jar, which the build
+target copies to lib/ast/starlink-ast.jar, where other packages find it.
+The jar is licensed LGPL-3.0-or-later.
+
+To update the jar, build it in a checkout of astjava with
+
+   mvn -DskipTests package
+
+and copy target/starlink-ast-<version>.jar to src/lib/starlink-ast.jar,
+updating the version property in build.xml and naming the astjava commit
+in the commit message.
+
+The test cases in src/testcases exercise the library through its API;
+they are the JNIAST tests of the library's behaviour.  Run them with
+"ant test".  astjava has its own, much larger, test suite.

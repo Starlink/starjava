@@ -198,8 +198,8 @@
     <!-- Array -->
     <pathelement location="${star.jar.dir}/array/array.jar"/>
 
-    <!-- JNIAST -->
-    <pathelement location="${star.jar.dir}/jniast/jniast.jar"/>
+    <!-- AST -->
+    <pathelement location="${star.jar.dir}/ast/starlink-ast.jar"/>
 
     <!-- Util -->
     <pathelement location="${star.jar.dir}/util/util.jar"/>
@@ -233,7 +233,7 @@
     <pathelement location="${star.build.dir}/hds/lib/hds/hds.jar"/>
     -->
     <pathelement location="${star.build.dir}/junit/lib/junit/junit.jar"/>
-    <pathelement location="${star.build.dir}/jniast/lib/jniast/jniast.jar"/>
+    <pathelement location="${star.build.dir}/ast/lib/ast/starlink-ast.jar"/>
   </extclasspath>
 
   <path id="built.classpath">
@@ -303,12 +303,12 @@
 
     <fail message="No Array available" unless="array.present"/>
 
-    <!--  Need JNIAST -->
-    <available property="jniast.present"
+    <!--  Need AST -->
+    <available property="ast.present"
                classpathref="classpath"
                classname="uk.ac.starlink.ast.Grf"/>
 
-    <fail message="No JNIAST available" unless="jniast.present"/>
+    <fail message="No AST available" unless="ast.present"/>
 
     <!--  Need Util -->
     <available property="util.present"
@@ -453,7 +453,7 @@
          <j2se version="1.6+"/>
          <jar href="ndx/ndx.jar"/>
          <extension name="ARRAY" href="array.jnlp"/>
-         <extension name="JNIAST" href="jniast.jnlp"/>
+         <extension name="AST" href="ast.jnlp"/>
          <extension name="HDX" href="hdx.jnlp"/>
        </resources>
        <component_desc/>

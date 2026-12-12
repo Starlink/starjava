@@ -183,27 +183,11 @@ JNIEXPORT jobjectArray JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstA
 
 /*
  * Class:     uk_ac_starlink_splat_imagedata_NDFJ
- * Method:    nGetAst
- * Signature: (I)J
- */
-JNIEXPORT jlong JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAst
-  (JNIEnv *, jclass, jint);
-
-/*
- * Class:     uk_ac_starlink_splat_imagedata_NDFJ
  * Method:    nSetAstArray
  * Signature: (I[Ljava/lang/String;)V
  */
 JNIEXPORT void JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nSetAstArray
   (JNIEnv *, jclass, jint, jobjectArray);
-
-/*
- * Class:     uk_ac_starlink_splat_imagedata_NDFJ
- * Method:    nSetAst
- * Signature: (IJ)V
- */
-JNIEXPORT void JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nSetAst
-  (JNIEnv *, jclass, jint, jlong);
 
 /*
  * Class:     uk_ac_starlink_splat_imagedata_NDFJ

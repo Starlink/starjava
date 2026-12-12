@@ -207,8 +207,8 @@
     <!-- NDX -->
     <pathelement location="${star.jar.dir}/ndx/ndx.jar"/>
 
-    <!-- JNIAST -->
-    <pathelement location="${star.jar.dir}/jniast/jniast.jar"/>
+    <!-- AST -->
+    <pathelement location="${star.jar.dir}/ast/starlink-ast.jar"/>
 
     <!-- Table -->
     <pathelement location="${star.jar.dir}/table/table.jar"/>
@@ -239,7 +239,7 @@
     <pathelement location="${star.build.dir}/tamfits/lib/tamfits/tamfits.jar"/>
     <pathelement location="${star.build.dir}/array/lib/array/array.jar"/>
     <pathelement location="${star.build.dir}/ndx/lib/ndx/ndx.jar"/>
-    <pathelement location="${star.build.dir}/jniast/lib/jniast/jniast.jar"/>
+    <pathelement location="${star.build.dir}/ast/lib/ast/starlink-ast.jar"/>
     <pathelement location="${star.build.dir}/table/lib/table/table.jar"/>
     <pathelement location="${star.build.dir}/util/lib/util/util.jar"/>
   </extclasspath>
@@ -323,11 +323,11 @@
                classname="uk.ac.starlink.ndx.Ndx"/>
     <fail message="No NDX available" unless="ndx.present"/>
 
-    <!--  Need JNIAST -->
-    <available property="jniast.present"
+    <!--  Need AST -->
+    <available property="ast.present"
                classpathref="classpath"
                classname="uk.ac.starlink.ast.Grf"/>
-    <fail message="No JNIAST available" unless="jniast.present"/>
+    <fail message="No AST available" unless="ast.present"/>
 
     <!--  Need Table -->
     <available property="table.present"
@@ -484,7 +484,7 @@
          <extension name="ARRAY" href="array.jnlp"/>
          <extension name="HDX" href="hdx.jnlp"/>
          <extension name="NDX" href="ndx.jnlp"/>
-         <extension name="JNIAST" href="jniast.jnlp"/>
+         <extension name="AST" href="ast.jnlp"/>
          <extension name="TABLE" href="table.jnlp"/>
        </resources>
        <component_desc/>

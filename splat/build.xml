@@ -218,8 +218,8 @@
    !-->
   <path id="installed.classpath">
 
-    <!-- JNIAST -->
-    <pathelement location="${star.jar.dir}/jniast/jniast.jar"/>
+    <!-- AST -->
+    <pathelement location="${star.jar.dir}/ast/starlink-ast.jar"/>
 
     <!-- NDArray-->
     <pathelement location="${star.jar.dir}/array/array.jar"/>
@@ -257,9 +257,6 @@
     <!-- DATANODE -->
     <pathelement location="${star.jar.dir}/datanode/datanode.jar"/>
 
-    <!-- JSKY -->
-    <pathelement location="${star.jar.dir}/jsky/jsky.jar"/>
-
     <!-- HELP -->
     <pathelement location="${star.jar.dir}/help/help.jar"/>
 
@@ -286,7 +283,7 @@
    !-->
   <path id="built.jarpath">
     <pathelement location="${star.build.dir}/array/lib/array/array.jar"/>
-    <pathelement location="${star.build.dir}/jniast/lib/jniast/jniast.jar"/>
+    <pathelement location="${star.build.dir}/ast/lib/ast/starlink-ast.jar"/>
     <pathelement location="${star.build.dir}/hdx/lib/hdx/hdx.jar"/>
     <pathelement location="${star.build.dir}/diva/lib/diva/diva.jar"/>
     <pathelement location="${star.build.dir}/soapserver/lib/soapserver/soapserver.jar"/>
@@ -371,7 +368,6 @@
     <pathelement path="${java.library.path}"/>
     <pathelement path="${dist.lib.arch}"/>
     <pathelement path="${star.jar.dir}/${os.arch}"/>
-    <pathelement path="${star.build.dir}/jniast/lib/${os.arch}"/>
     <pathelement path="${star.build.dir}/jnihds/lib/${os.arch}"/>
   </path>
   <property name="jni-ldpath" refid="jni-ldpath.id"/>
@@ -499,10 +495,8 @@
           unless="lineids.notrequired"
           description="-> create the distributable line identifier jar file" >
 
-    <!-- Make the mirror tree with the pre-processed spectra, note
-     !   requires JNIAST to be available for the current platform, so
-     !   we set the LD_LIBRARY_PATH. Fail if doesn't work, don't want
-     !   a corrupt jar file. -->
+    <!-- Make the mirror tree with the pre-processed spectra.
+     !   Fail if doesn't work, don't want a corrupt jar file. -->
     <java classname="uk.ac.starlink.splat.util.LineIDTree" failonerror="true" fork="true">
       <classpath refid="classpath"/>
       <sysproperty key="java.library.path" value="${jni-ldpath}"/>
@@ -565,6 +559,9 @@
     <antcall target="unpack_jni_arch">
       <param name="unpack.arch" value="x86_64"/>
     </antcall>
+    <antcall target="unpack_jni_arch">
+      <param name="unpack.arch" value="aarch64"/>
+    </antcall>
   </target>
 
   <!-- Architecture-specific JNI jar file unpacker, skips if jar file
@@ -598,8 +595,10 @@
     <!-- Extract the existing libraries from the jar file. There may
      !   be more than one library per architecture (i386 Linux and OS X)
      !   and we want to keep the other libraries. The datestamps should
-     !   be in the past otherwise this will fail
+     !   be in the past otherwise this will fail. The source directory
+     !   is created for an architecture that has no jar file yet.
      !-->
+    <mkdir dir="${src.lib.arch}"/>
     <unjar dest="${build.lib.arch}">
       <fileset file="${src.lib.arch}/${name}_libs.jar"/>
     </unjar>
@@ -661,15 +660,11 @@
 
     <!-- Local and installed versions of any shareable libraries that we
      !   require to resolve against in a form for the UNIX "ld" command
+     !   (none: the AST and NDF libraries are linked in, see
+     !   splat_libraries)
      !-->
-    <property name="jniast.share"
-              value="-L${star.jar.dir}/${os.arch} -ljniast"/>
-    <!-- OSX needs the full path, as JNI uses .jnilib not .dylib so -l fails-->
-    <property name="jniast.share.osx"
-              value="${star.jar.dir}/${os.arch}/libjniast.jnilib"/>
-
-    <property name="java.shareables" value="${jniast.share}"/>
-    <property name="java.shareables.osx" value="${jniast.share.osx}"/>
+    <property name="java.shareables" value=""/>
+    <property name="java.shareables.osx" value=""/>
 
     <mkdir dir="${build.lib.arch}"/>
 
@@ -707,14 +702,15 @@
       <arg line="${mk.action}"/>
     </exec>
 
-    <!-- Mac on ARM or Intel. -->
-    <property name="star.java.system.mac" value="${os.arch}"/>
+    <!-- Mac on ARM or Intel. The condition comes first, as a property
+     !   once set cannot be changed. -->
     <condition property="star.java.system.mac" value="arm64">
       <and>
         <os name="Mac OS X"/>
         <equals arg1="${os.arch}" arg2="aarch64"/>
       </and>
     </condition>
+    <property name="star.java.system.mac" value="${os.arch}"/>
     <exec dir="${build.jni}" executable="${build.jni}/mk" os="Mac OS X">
       <env key="SYSTEM" value="MacOSX"/>
       <env key="STARLINK" value="${stardev}"/>
@@ -722,7 +718,6 @@
       <env key="JAVA_HOME" value="${java.home}/.."/>
       <env key="JAVA_SHAREABLES" value="${java.shareables.osx}"/>
       <env key="TARGET_LIB" value="${build.lib.arch}"/>
-      <env key="STARJAVA_LIB" value="${star.install}/lib/${os.arch}"/>
       <arg line="${mk.action}"/>
     </exec>
 
@@ -818,7 +813,6 @@ JNI libraries not built (NDF library not installed in ${stardev})"
          <j2se version="1.6+"/>
          <jar href="splat/splat.jar" main="true"/>
          <extension name="SPLAT-PARTS" href="splat-parts.jnlp"/>
-         <extension name="JSKY-PARTS" href="jsky-parts.jnlp"/>
        </resources>
        <application_desc main_class="uk.ac.starlink.splat.SplatMain"/>
      </jnlp>
@@ -844,7 +838,7 @@ JNI libraries not built (NDF library not installed in ${stardev})"
          <extension name="DATANODE" href="datanode.jnlp"/>
          <extension name="ASTGUI" href="astgui.jnlp"/>
          <extension name="NDX" href="ndx.jnlp"/>
-         <extension name="JNIAST" href="jniast.jnlp"/>
+         <extension name="AST" href="ast.jnlp"/>
          <extension name="SOAPSERVER" href="soapserver.jnlp"/>
          <extension name="FITS" href="fits.jnlp"/>
          <extension name="HDS" href="hds.jnlp"/>
@@ -857,7 +851,7 @@ JNI libraries not built (NDF library not installed in ${stardev})"
        </resources>
 
        <!-- Do not enable this until webstart supports the loading
-            of dependent libraries (JNIAST). 23/11/06 they are no
+            of dependent libraries. 23/11/06 they are no
             workarounds (I've tried them all), so don't waste time
             on this. The bug to be fixed is:
 
@@ -888,6 +882,9 @@ JNI libraries not built (NDF library not installed in ${stardev})"
        </resources>
        <resources os="Mac OS X" arch="x86_64">
          <nativelib href="x86_64/${name}_libs.jar"/>
+       </resources>
+       <resources os="Mac OS X" arch="aarch64">
+         <nativelib href="aarch64/${name}_libs.jar"/>
        </resources>
        <resources os="Mac OS X" arch="ppc64">
          <nativelib href="ppc64/${name}_libs.jar"/>
@@ -962,7 +959,8 @@ JNI libraries not built (NDF library not installed in ${stardev})"
            maxparallel="50">
        <fileset dir="${dist.bin}"/>
     </chmod>
-    <chmod perm="ugo+rx" dir="${dist.lib}" type="file" includes="libsplat*"
+    <chmod perm="ugo+rx" dir="${dist.lib}" type="file"
+           includes="**/libsplat.* **/*.dylib"
            failonerror="${chmod.fail}" maxparallel="50"/>
   </target>
 
@@ -1188,6 +1186,10 @@ JNI libraries not built (NDF library not installed in ${stardev})"
         <include name="**/*.jar"/>
         <include name="**/*.zip"/>
         <include name="**/libsplat.*"/>
+        <!-- Libraries and licences unpacked beside libsplat from an
+         !   architecture's splat_libs.jar -->
+        <include name="**/*.dylib"/>
+        <include name="**/*.LICENCE"/>
       </fileset>
     </loggedcopy>
     <echo file="${install.log}" append="true">${star.lib.pkg}
@@ -1409,16 +1411,14 @@ JNI libraries not built (NDF library not installed in ${stardev})"
 
       <classpath refid="tests-classpath"/>
 
-      <!-- Need to pick up local JNIAST, which might be installed or on the
-       !   library path, note that java.library.path cannot be changed inside
-       !   a JVM, so we have to fork and pass this from the environment.
-       !   Set LD_LIBRARY_PATH and DYLD_LIBRARY_PATH as they are the only two
-       !   ways that we support and are required for this to work (think
-       !   this is because libsplat.so depends on libjniast.so and the JVM
-       !   doesn't handle the loading of additional references). -->
+      <!-- Need to pick up the local JNI libraries, which might be
+       !   installed or on the library path, note that java.library.path
+       !   cannot be changed inside a JVM, so we have to fork and pass this
+       !   from the environment. Set LD_LIBRARY_PATH and DYLD_LIBRARY_PATH
+       !   as they are the only two ways that we support. -->
       <!--sysproperty key="java.library.path" value="${jni-ldpath}"/-->
       <env key="LD_LIBRARY_PATH" value="${jni-ldpath}"/>
-      <env key="DYLD_LIBRARY_PATH" value="{$jni-ldpath}"/>
+      <env key="DYLD_LIBRARY_PATH" value="${jni-ldpath}"/>
 
       <sysproperty key="build.tests" value="${build.tests}"/>
       <sysproperty key="tests-classpath.value"
@@ -1516,7 +1516,7 @@ JNI libraries not built (NDF library not installed in ${stardev})"
    !
    !  Builds jar files which can be used on their own, without needing any
    !  other jars to be present, however, SPLAT will not work in this mode and
-   !  requires the shareable libraries of JNIAST and JNIHDS.
+   !  requires the shareable libraries of JNIHDS.
    !-->
   <target name="build-standalone"
           description="-> builds a standalone jar file">

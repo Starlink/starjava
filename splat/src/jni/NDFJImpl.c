@@ -24,11 +24,6 @@
 #define MAX(a,b) ( (a) > (b) ? (a) : (b) )
 #define MIN(a,b) ( (a) < (b) ? (a) : (b) )
 
-/* Local prototypes */
-/* ================ */
-static int readFITSWCS( int indf, AstFrameSet **iwcs, int *status );
-static int joinWCS( AstFrameSet *wcsone, AstFrameSet *wcstwo );
-
 /** Routines for dealing with AstChannel input and output */
 /*  ====================================================== */
 
@@ -459,8 +454,10 @@ JNIEXPORT jboolean JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nHas
  *     the NDF.
  *
  *  Notes:
- *     If available the NDF WCS component is used, otherwise an
- *     attempt to create a FrameSet from the FITS headers is performed.
+ *     The FrameSet is the one ndfGtwcs gives: the NDF WCS component,
+ *     or the default GRID, PIXEL and AXIS Frames when there is none.
+ *     NDFJ.getAst joins a FrameSet read from the FITS headers to it
+ *     when the NDF has no WCS component.
  *
  *  Params:
  *     jindf = NDF identifier
@@ -472,11 +469,9 @@ JNIEXPORT jobjectArray JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstA
     (JNIEnv *env, jclass class, jint jindf )
 {
     /*  Local variables */
-    int exists;              /*  Whether WCS/FITS component exists */
     int indf;                /*  NDF identifier */
     int status;              /*  NDF library status */
     AstFrameSet *iwcs = NULL;    /*  Pointer to AstFrameSet */
-    AstFrameSet *ndfwcs = NULL;  /*  Pointer to NDF basic AstFrameSet */
     AstChannel *chan = NULL; /* Channel used to encode the FrameSet */
     jclass strClass;         /* Class of a String */
 
@@ -487,33 +482,8 @@ JNIEXPORT jobjectArray JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstA
     status = SAI__OK;
     errMark();
 
-    /*  See if the NDF WCS component exists */
-    ndfState( indf, "WCS", &exists, &status );
-    if ( exists ) {
-        ndfGtwcs( indf, &iwcs, &status );
-    }
-    else {
-        /*  Need to check for a WCS system in the FITS headers */
-        ndfXstat( indf, "FITS", &exists, &status );
-        if ( exists ) {
-            exists = readFITSWCS( indf, &iwcs, &status );
-        }
-
-        /*  Get the basic NDF coordinate systems. */
-        ndfGtwcs( indf, &ndfwcs, &status );
-
-        /*  If FITS WCS found then merge these to produce an overall
-         *  WCS system
-         */
-        if ( exists && joinWCS( ndfwcs, iwcs ) ) {
-            astAnnul( iwcs );
-            iwcs = ndfwcs;
-        }
-        else {
-            /*  no FITS, or has bad WCS, so use plain NDF coordinates */
-            iwcs = ndfwcs;
-        }
-    }
+    /*  Get the NDF coordinate systems */
+    ndfGtwcs( indf, &iwcs, &status );
 
     /* Convert the FrameSet into an array of Strings, cut down the
      * information to a minimum */
@@ -547,95 +517,6 @@ JNIEXPORT jobjectArray JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAstA
 
     /* Return the array of Strings */
     return ChanArray;
-}
-
-/*
- *  Name:
- *     Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAst
- *
- *  Purpose:
- *     Return a pointer to the AST FrameSet that describes the various
- *     coordinate systems of the NDF.
- *
- *  Notes:
- *     If available the NDF WCS component is used, otherwise an
- *     attempt to create a FrameSet from the FITS headers is performed.
- *
- *  Params:
- *     jindf = NDF identifier
- *
- *  Returns:
- *     pointer to the FrameSet.
- */
-JNIEXPORT jlong JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nGetAst
-    (JNIEnv *env, jclass class, jint jindf )
-{
-    /*  Local variables */
-    int exists;              /*  Whether WCS/FITS component exists */
-    int indf;                /*  NDF identifier */
-    int status;              /*  NDF library status */
-    AstFrameSet *iwcs = NULL;    /*  Pointer to AstFrameSet */
-    AstFrameSet *ndfwcs = NULL;  /*  Pointer to NDF basic AstFrameSet */
-    jlong jwcs;              /* Return AstFrameSet */
-
-    /*  Import the NDF identifier */
-    indf = (int) jindf;
-
-    /*  Establish local status and stop NDF from issuing errors */
-    status = SAI__OK;
-    errMark();
-
-    /*  See if the NDF WCS component exists */
-    ndfState( indf, "WCS", &exists, &status );
-    if ( exists ) {
-        ndfGtwcs( indf, &iwcs, &status );
-    }
-    else {
-        /*  Need to check for a WCS system in the FITS headers */
-        ndfXstat( indf, "FITS", &exists, &status );
-        if ( exists ) {
-            exists = readFITSWCS( indf, &iwcs, &status );
-        }
-
-        /*  Get the basic NDF coordinate systems. */
-        ndfGtwcs( indf, &ndfwcs, &status );
-
-        /*  If FITS WCS found then merge these to produce an overall
-         *  WCS system
-         */
-        if ( exists && joinWCS( ndfwcs, iwcs ) ) {
-            astAnnul( iwcs );
-            iwcs = ndfwcs;
-        }
-        else {
-            /*  no FITS, or bad WCS, so use plain NDF coordinates */
-            iwcs = ndfwcs;
-        }
-    }
-
-    /*  Clear NDF status, if needed and release the error stack */
-    if ( status != SAI__OK ) {
-        if ( iwcs != NULL ) {
-            astAnnul( iwcs );
-        }
-        errFlush( &status );
-        errAnnul( &status );
-    }
-    errRlse();
-
-    /*  Clear any pending AST problems */
-    if ( ! astOK ) {
-        astClearStatus;
-        if ( iwcs != NULL ) {
-            astAnnul( iwcs );
-        }
-    }
-
-    /* Return the frameset. Unlock from this thread so can be used
-     * in other threads. */
-    astUnlock( iwcs, 0 );
-    *(AstFrameSet **) &jwcs = iwcs ;
-    return jwcs;
 }
 
 /*
@@ -710,97 +591,6 @@ JNIEXPORT void JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nSetAstArray
             astAnnul( iwcs );
         }
     }
-}
-
-/*
- *  Name:
- *     Java_uk_ac_starlink_splat_imagedata_NDFJ_nSetAst
- *
- *  Purpose:
- *     Set the NDF AST FrameSet.
- *
- *  Notes:
- *     The supplied Frameset overwrites any existing frameset
- *     completely.
- *
- *  Params:
- *     jindf = NDF identifier
- *     jwcs = reference to the AST FrameSet.
- *
- */
-JNIEXPORT void JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nSetAst
-    (JNIEnv *env, jclass class, jint jindf, jlong jwcs )
-{
-    /*  Local variables */
-    int indf;                 /*  NDF identifier */
-    int status;               /*  NDF library status */
-    AstFrame *base;           /*  Pointer to base frame */
-    AstFrameSet *iwcs = NULL; /*  Pointer to AstFrameSet */
-
-    /*  Import the NDF identifier */
-    indf = (int) jindf;
-
-    /*  Import the AST FrameSet. This should be unlocked so it can be used
-     *  in this thread. Note we wait for unlock... */
-    iwcs = *(AstFrameSet **) &jwcs ;
-    astLock( iwcs, 1 );
-
-    /*  Establish local status and stop NDF from issuing errors */
-    status = SAI__OK;
-    errMark();
-
-    /*  NDF insists that the FrameSet have a base frame with domain
-     *  Grid, so just ensure this (we could check this, but then we'd
-     *  probably set it to grid anyway, so just do it).
-     */
-    base = astGetFrame( iwcs, AST__BASE );
-    astSet( base, "Domain=Grid" );
-    astAnnul( base );
-
-    /*  Set the NDF WCS. Note that the NDF has a cached AST FrameSet
-     *  reference so this must be the same thread as used when the NDF was
-     *  opened. */
-    ndfPtwcs( iwcs, indf, &status );
-
-    /*  Clear NDF status, if needed and release the error stack */
-    if ( status != SAI__OK ) {
-        if ( iwcs != NULL ) {
-            iwcs = astAnnul( iwcs );
-        }
-        errFlush( &status );
-        errAnnul( &status );
-    }
-    errRlse();
-
-    /*  Clear any pending AST problems */
-    if ( ! astOK ) {
-        astClearStatus;
-        if ( iwcs != NULL ) {
-            astAnnul( iwcs );
-        }
-    }
-}
-
-/*
- *  Name:
- *     Java_uk_ac_starlink_splat_imagedata_NDFJ_nAstClose
- *
- *  Purpose:
- *     Close (i.e. annul) an AST FrameSet.
- *
- *  Params:
- *     iwcs = AST reference.
- *
- */
-JNIEXPORT void JNICALL Java_uk_ac_starlink_splat_imagedata_NDFJ_nAstClose
-    (JNIEnv *env, jclass class, jlong iwcs)
-{
-    AstFrameSet *frameset;
-    frameset = *(AstFrameSet **) &iwcs;
-
-    /* Lock into this thread first. Note we wait for lock... */
-    astLock( iwcs, 1 );
-    astAnnul( frameset );
 }
 
 /*
@@ -1504,147 +1294,3 @@ JNIEXPORT
 #define NDFTYPE "_BYTE"
 #define CTYPE jbyte
 #include "NDFJImplGet.h"
-
- /*
- *  ======================
- *  Java Utility Functions
- *  ======================
- */
-
-/*
- *  Name:
- *     readFITSWCS
- *
- *  Purpose:
- *     Use NDF FITS headers to attempt to construct a AST FrameSet
- *     that describes the WCS system of the NDF.
- *
- *  Params:
- *     indf = NDF identifier
- *     iwcs = pointer to pointer to the output AstFrameSet (NULL if fails)
- *     status = global status
- *
- *  Return:
- *     1 if valid FrameSet created, 0 otherwise.
- *
- */
-static int readFITSWCS( int indf, AstFrameSet **iwcs, int *status )
-{
-   /*  Local variables */
-   HDSLoc *loc = NULL;
-   char *pntr;
-   char card[81];
-   size_t ncard;
-   int i;
-   AstFitsChan *fitschan;
-
-   /*  Get a locator to the FITS block */
-   ndfXloc( indf, "FITS", "READ", &loc, status );
-
-   /*  Access the FITS headers */
-   datMapV( loc, "_CHAR*80", "READ", (void **) &pntr, &ncard, status );
-   if ( *status != SAI__OK ) {
-      datAnnul( &loc, status );
-      *iwcs = NULL;
-      return 0;
-   }
-   else {
-      /* Read the FITS headers through an AstFitsChan */
-      fitschan = astFitsChan( NULL, NULL, "" );
-      for ( i = 0 ; i < ncard; i++, pntr += 80 ) {
-         memcpy( card, (void *)pntr, (size_t) 80 );
-         card[80] = '\0';
-
-         /*  Read all cards up to, but not including, the END card. */
-         if ( ! ( card[0] == 'E' && card[1] == 'N' && card[2] == 'D'
-                 && ( card[3] == '\0' || card[3] == ' ' ) ) ) {
-            astPutFits( fitschan, card, 0 );
-            if ( !astOK ) {
-
-               /*  If an error occurs with a card, just continue, it's
-                *  almost certainly something trivial like a formatting
-                *  probelm.
-                */
-               astClearStatus;
-            }
-         }
-         else {
-            break;
-         }
-      }
-
-      /*  Rewind channel */
-      astClear( fitschan, "Card" );
-
-      /*  Now try to read in the FITS headers to create a FrameSet */
-      *iwcs = astRead( fitschan );
-      fitschan = (AstFitsChan *) astAnnul( fitschan );
-
-      datAnnul( &loc, status );
-      if ( *iwcs == AST__NULL ) {
-         astClearStatus;
-         return 0;
-      }
-      return 1;
-   }
-}
-
-/*
- *  Name:
- *     joinWCS
- *
- *  Purpose:
- *     Joins two AstFrameSets via their base frames (which are assumed
- *     to be the same coordinate system).
- *
- *  Params:
- *     wcsone = first FrameSet, on exit this FrameSet is modified to
- *              include the frames from the second FrameSet.
- *     wcstwo = FrameSet to join with wcsone.
- *
- *  Notes:
- *     The FrameSets are merged by joining the two base frames using a
- *     Unitmap. Based on AddWcs byh David Berry.
- *
- *  Return:
- *     1 if merge succeeded, 0 otherwise.
- */
-static int joinWCS( AstFrameSet *wcsone, AstFrameSet *wcstwo )
-{
-    /*  Local variables */
-    AstUnitMap *unit;
-    int nframe;
-    int naxes;
-    int icurr;
-
-    /*  Note the number of frames in the first FrameSet */
-    nframe = astGetI( wcsone, "nframe" );
-
-    /*  Get the number of axis in the base frames. */
-    naxes = astGetI( wcsone, "nin" );
-
-    /*  Create a UnitMap to join the base frames */
-    unit = astUnitMap( naxes, "" );
-
-    /*  Add the second FrameSet into the first using the UnitMap to join
-     *  them. Messing about as astAddFrame makes assumption about
-     *  current Frame.
-     */
-    icurr = astGetI( wcstwo, "current" );
-    astSetI( wcstwo, "current", astGetI( wcstwo, "base" ) );
-    astAddFrame( wcsone, AST__BASE, unit, wcstwo );
-    unit = (AstUnitMap *) astAnnul( unit );
-    astSetI( wcstwo, "current", icurr );
-
-    /*  Remove the redundant "base" frame */
-    astRemoveFrame( wcsone, nframe + astGetI( wcstwo, "base" ) );
-
-    /*  If an error occurred, just clear it */
-    if ( !astOK ) {
-        astClearStatus;
-        return 0;
-    }
-    else {
-        return 1;
-    }
-}

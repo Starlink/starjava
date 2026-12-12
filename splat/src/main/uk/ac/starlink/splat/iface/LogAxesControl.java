@@ -16,7 +16,6 @@ import javax.swing.JPanel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.data.SpecData;
 import uk.ac.starlink.splat.plot.PlotControl;
 import uk.ac.starlink.ast.gui.AstAxes;

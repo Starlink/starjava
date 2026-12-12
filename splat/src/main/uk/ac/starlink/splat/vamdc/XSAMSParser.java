@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.logging.Logger;
 
 import javax.xml.bind.JAXBException;
 
@@ -27,7 +28,6 @@ import org.vamdc.xsams.schema.WlType;
 import org.vamdc.xsams.schema.XSAMSData;
 
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.data.ssldm.Level;
 import uk.ac.starlink.splat.data.ssldm.SpectralLine;
 
@@ -38,6 +38,9 @@ import uk.ac.starlink.splat.data.ssldm.SpectralLine;
  *
  */
 public class XSAMSParser  {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vamdc.XSAMSParser" );
+
 
 
 
@@ -50,11 +53,11 @@ public class XSAMSParser  {
             xsams = (XSAMSData)JAXBContextFactory.getUnmarshaller().unmarshal(inps);
         } catch (JAXBException e) {
             // TODO Auto-generated catch block
-            Logger.info(this, "JABException when parsing XSAMS input ");
+            logger.info( "JABException when parsing XSAMS input ");
             //e.printStackTrace();
             throw e;
         } catch (Exception e) {
-            Logger.info(this, "Exception when parsing XSAMS input: "+e.getMessage());
+            logger.info( "Exception when parsing XSAMS input: "+e.getMessage());
             throw e;
         }
 

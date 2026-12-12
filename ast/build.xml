@@ -1,0 +1,729 @@
+<?xml version="1.0"?>
+
+<!--
+ !   AST build file
+ !
+ !   This file describes how to install the AST package, the Starlink
+ !   AST library for Java (package uk.ac.starlink.ast).  The library is
+ !   starlink-ast, a pure-Java port of AST that keeps the API of the
+ !   former JNI wrapper, JNIAST.  It is built elsewhere and kept here as
+ !   a jar file, src/lib/starlink-ast.jar (see the README), so this
+ !   package has no source code of its own, only test cases that exercise
+ !   the library through its API.
+ !
+ !   The main targets are:
+ !
+ !      build            -> makes copies of the jar file in lib/ast
+ !      clean            -> removes build and dist products
+ !      deinstall        -> undo the install target
+ !      dist             -> makes package into dist state
+ !      export           -> creates the full distribution archives
+ !      export-runonly   -> creates the runonly distribution archives
+ !      export-source    -> creates the source distribution archives
+ !      install          -> install distribution into Starlink tree
+ !      install-runonly  -> install a runonly distribution
+ !      jars             -> signs the jar file, if requested
+ !      javadocs         -> does nothing
+ !      javadoc-sources  -> does nothing
+ !      test             -> runs JUnit tests
+ !
+ !   The targets that do nothing are provided for compatibility with
+ !   the normal build system.
+ !
+ !-->
+
+<project name="Build file for AST" default="build" basedir=".">
+
+  <!-- If either or both of these files exist then any properties
+   !   contained within them will override those defined here.  -->
+  <property file="${user.home}/.stardev.properties"/>
+  <property file=".properties"/>
+
+  <!-- Properties will also be set for all environment variables
+   !   (PATH becomes "env.PATH"), generally not a good
+   !   idea as names are OS dependent -->
+  <property environment="env"/>
+
+  <!--
+   !  =================
+   !  Global Properties
+   !  =================
+   !-->
+
+  <!-- Directory for the Starlink installation (usually /star/java)-->
+  <property name="star.dir" value="${basedir}/../../"/>
+
+  <!-- Directory to install into (install target, usually /star/java)-->
+  <property name="star.install" value="${star.dir}"/>
+
+  <!-- Directory that contains the Starlink jar tree -->
+  <property name="star.jar.dir" value="${star.dir}/lib"/>
+
+  <!-- Directory that contains the locally built sources (usually
+   !   /star/java/source for full distribution) -->
+  <property name="star.build.dir" value="${basedir}/../"/>
+
+  <!-- Directory that any archives should be placed into. The local
+   !   directory by default -->
+  <property name="star.archive.dir" value="${basedir}"/>
+
+  <!-- The environment CLASSPATH is ignored by Ant tasks. -->
+  <property name="build.sysclasspath" value="ignore"/>
+
+  <!--
+   !  ================
+   !  Local Properties
+   !  ================
+   !-->
+
+  <!-- Define the package name and current versions.  The version is
+   !   that of the starlink-ast jar file in src/lib. -->
+  <property name="Name" value="AST"/>
+  <property name="name" value="ast"/>
+  <property name="version" value="0.1.0-SNAPSHOT"/>
+
+  <!-- The jar file of the AST library, as kept in src/lib and as
+   !   installed in lib/ast -->
+  <property name="ast.jar" value="starlink-ast.jar"/>
+
+  <!-- Compilation options (test cases only) -->
+  <property name="encoding" value="UTF-8"/>
+  <property name="debug" value="true"/>
+  <property name="deprecation" value="false"/>
+  <property name="source.version" value="1.8"/>
+
+  <!-- Extra task options, if any -->
+  <property name="chmod.fail" value="false"/>
+
+  <!-- JUnit test options -->
+  <property name="junit.fork" value="true"/>
+  <property name="junit.filtertrace" value="on"/>
+  <property name="junit.summary" value="no"/>
+  <property name="java.awt.headless" value="true"/>
+
+  <!-- Directory containing the package source -->
+  <property name="src.dir" value="${basedir}/src"/>
+
+  <!-- Directory containing the jar file of this package -->
+  <property name="src.jars.dir" value="${src.dir}/lib"/>
+
+  <!-- Directories for JUnit test cases and related files -->
+  <property name="tests.dir" value="${src.dir}/testcases"/>
+  <property name="tests.etc.dir" value="${src.dir}/etc/testcases"/>
+
+  <!-- Directories to receive the various build components -->
+  <property name="build.dir" value="${basedir}/build"/>
+  <property name="build.tests" value="${build.dir}/testcases"/>
+
+  <!-- Distribution directories, these are created in the current
+   !   directory, unless dist.dir is redefined. Files that will be
+   !   installed under a package name prefixed directory should be
+   !   placed in the ".pkg" variants -->
+  <property name="dist.dir" value="${basedir}"/>
+
+  <property name="dist.lib" value="${dist.dir}/lib"/>
+  <property name="dist.docs" value="${dist.dir}/docs"/>
+
+  <property name="dist.lib.pkg" value="${dist.lib}/${name}"/>
+  <property name="dist.docs.pkg" value="${dist.docs}/${name}"/>
+
+  <!-- Version for zipped/tarred export files. -->
+  <property name="dist.version" value="${name}-${version}"/>
+
+  <!-- File for logging the files that are copied by the install target -->
+  <property name="install.log" value=".${name}.install"/>
+  <property name="install.overwrite" value="true"/>
+
+  <!-- Local webstart properties. Note this needs a local keystore,
+   !   assumed to be called keystore in $star.build.dir, .. by
+   !   default. -->
+  <property name="webstart.codebase"
+            value="http://starlink.jach.hawaii.edu/starjava/lib"/>
+  <property name="webstart.alias" value="Starlink-UK"/>
+  <property name="webstart.keystore" value="${star.build.dir}/keystore"/>
+  <property name="webstart.keypass" value="Vroomfondel"/>
+  <property name="webstart.storepass" value="Majikthise"/>
+  <property name="webstart.starlink_logo" value="starlink_logo_med.gif"/>
+  <property name="home.page" value="http://www.starlink.ac.uk/${name}"/>
+
+  <!--
+   !   =========
+   !   CLASSPATH
+   !   =========
+   !
+   !   The library itself depends on nothing but the JDK.  The test cases
+   !   also need JUnit and Util (for uk.ac.starlink.util.TestCase); these
+   !   are found as in other packages, from the installed jars or the
+   !   local build system.
+   !-->
+  <extclasspath id="installed.classpath">
+
+    <!-- Util -->
+    <pathelement location="${star.jar.dir}/util/util.jar"/>
+
+    <!-- JUnit -->
+    <pathelement location="${star.jar.dir}/junit/junit.jar"/>
+
+  </extclasspath>
+
+  <extclasspath id="built.jarpath">
+    <pathelement location="${star.build.dir}/util/lib/util/util.jar"/>
+    <pathelement location="${star.build.dir}/junit/lib/junit/junit.jar"/>
+  </extclasspath>
+
+  <!-- The jar file of this package, first so that nothing else can
+   !   provide the uk.ac.starlink.ast classes -->
+  <path id="package.jars">
+    <pathelement location="${src.jars.dir}/${ast.jar}"/>
+  </path>
+
+  <path id="built.classpath">
+
+    <!-- The library -->
+    <path refid="package.jars"/>
+
+    <!-- All locally built classes -->
+    <dirset dir="${star.build.dir}">
+      <include name="*/build/classes"/>
+    </dirset>
+
+    <!-- Directly dependent jars in the local build system -->
+    <path refid="built.jarpath"/>
+
+    <!-- All "dist" jar files to make sure everything is resolved -->
+    <fileset dir="${star.build.dir}">
+      <include name="*/lib/*/*.jar"/>
+    </fileset>
+
+  </path>
+
+  <!-- Extra user-defined classpath. This is set by the property
+   !   "extra.class.path" (which can be defined locally using say
+   !   -Dextra.class.path=$CLASSPATH on the command line or by setting
+   !   the property in either of the properties files.-->
+  <property name="extra.class.path" value=""/>
+  <path id="local.classpath" path="${extra.class.path}"/>
+
+  <!-- Unification of all classpaths using extra, built, installed order-->
+  <path id="classpath">
+    <path refid="local.classpath"/>
+    <path refid="built.classpath"/>
+    <path refid="installed.classpath"/>
+  </path>
+
+  <!-- JUnit tests classpath.  The tests directory is included so that
+   !   resources may be located there. -->
+  <path id="tests-classpath">
+    <pathelement location="${build.tests}"/>
+    <pathelement location="${tests.dir}"/>
+    <pathelement location="${tests.etc.dir}"/>
+    <path refid="classpath"/>
+  </path>
+
+  <!-- Turn this path into a string which is passed to the tests -->
+  <property name="tests-classpath.value" refid="tests-classpath"/>
+
+  <!--
+   !    =========================================
+   !    Check availability of direct dependencies
+   !    =========================================
+   !-->
+  <target name="check_packages"
+          unless="runonly.install">
+
+    <available property="ast.present"
+               file="${src.jars.dir}/${ast.jar}"/>
+    <fail message="No ${src.jars.dir}/${ast.jar} (see README)"
+          unless="ast.present"/>
+
+    <!-- Need JUnit and Util for testcases, not essential -->
+    <condition property="testframework.present">
+      <and>
+        <available file="${tests.dir}" type="dir"/>
+        <available classpathref="tests-classpath"
+                   classname="junit.framework.TestCase"/>
+        <available classpathref="tests-classpath"
+                   classname="uk.ac.starlink.util.TestCase"/>
+      </and>
+    </condition>
+
+  </target>
+
+  <!--
+   !   =================
+   !   Prepare the build
+   !   =================
+   !
+   !  Do any jobs that are required before any other target can proceed.
+   !-->
+  <target name="prepare">
+
+    <tstamp>
+      <format property="year" pattern="yyyy"/>
+    </tstamp>
+
+  </target>
+
+  <!--
+   !   ==============
+   !   Build the code
+   !   ==============
+   !
+   !   There is nothing to compile; the jar file is copied straight into
+   !   the distribution directories, where other locally built packages
+   !   find it.
+   !-->
+  <target name="build"
+          depends="prepare, check_packages"
+          unless="runonly.install"
+          description="-> makes a copy of the jar file in lib/ast">
+
+    <mkdir dir="${dist.lib.pkg}"/>
+    <copy todir="${dist.lib.pkg}">
+       <fileset dir="${src.jars.dir}" includes="*.jar"/>
+    </copy>
+
+  </target>
+
+  <!--
+   !   ===========================
+   !   Create the package jar file
+   !   ===========================
+   !
+   !   The jar file is used as it is; this only signs it, if requested.
+   !-->
+  <target name="jars"
+          depends="build"
+          unless="runonly.install"
+          description="-> signs the jar file, if requested">
+
+    <antcall target="signjars"/>
+  </target>
+
+  <target name="signjars" if="sign.jars">
+    <signjar alias="${webstart.alias}"
+             keystore="${webstart.keystore}"
+             keypass="${webstart.keypass}"
+             storepass="${webstart.storepass}">
+      <fileset dir="${dist.lib}" includes="**/*.jar **/*.zip"/>
+    </signjar>
+  </target>
+
+  <!--
+   !   ========================================
+   !   Make package JNLP file for Java webstart
+   !   ========================================
+   !-->
+  <target name="webstart"
+          description="-> create webstart descriptor files">
+
+    <!-- Create a webstart JNLP file for this package, this goes into
+     !   "dist.lib" -->
+    <mkdir dir="${dist.lib}"/>
+    <jnlp toFile="${dist.lib}/${name}.jnlp" href="${name}.jnlp"
+          codebase="${webstart.codebase}">
+      <information>
+         <title>AST - Starlink AST library for Java</title>
+         <vendor>Starlink UK</vendor>
+         <homepage href="${home.page}"/>
+         <icon href="${webstart.starlink_logo}"/>
+         <description>"Starlink AST - Webstart edition"</description>
+         <offline_allowed/>
+       </information>
+       <security>
+          <all_permissions/>
+       </security>
+       <resources>
+         <j2se version="1.8+"/>
+         <jar href="${name}/${ast.jar}"/>
+       </resources>
+       <component_desc/>
+    </jnlp>
+  </target>
+
+  <!--
+   !   =============================
+   !   Create the local distribution
+   !   =============================
+   !
+   !  Creates a local distribution in the directory "dist.dir"
+   !  (usually the current directory). Installations are based on this
+   !  distribution. If the "runonly.install" parameter is set then this
+   !  target is skipped (needed for releases that do not have source).
+   !-->
+  <target name="dist"
+          depends="build,jars,javadocs,webstart"
+          unless="runonly.install"
+          description="-> configures the local binary distribution">
+
+    <mkdir dir="${dist.dir}"/>
+    <mkdir dir="${dist.lib.pkg}"/>
+    <mkdir dir="${dist.docs.pkg}"/>
+
+    <!-- Set permissions on contents of distribution directories -->
+    <chmod perm="ugo+rx" dir="${dist.dir}" type="dir" includes="**"
+           failonerror="${chmod.fail}"/>
+    <chmod perm="ugo+r" dir="${dist.dir}" type="file" includes="**"
+           failonerror="${chmod.fail}"/>
+
+  </target>
+
+  <!--
+   !   ========================
+   !   Create the full releases
+   !   ========================
+   !
+   !  Creates the full "zip", "tar" and "bzip" archives of the
+   !  products of the "dist" target and the source directory.
+   !
+   !  The archive names are ${dist.version}.<ext>.
+   !-->
+  <target name="export"
+          description="-> creates the full distribution archives">
+
+    <antcall target="create_archives">
+      <param name="source.required" value="true"/>
+      <param name="binary.required" value="true"/>
+      <param name="archive.name" value="${dist.version}"/>
+    </antcall>
+
+  </target>
+
+  <!--
+   !   ==========================
+   !   Create the source releases
+   !   ==========================
+   !
+   !  Creates the source only "zip", "tar" and "bzip" archives.
+   !
+   !  The archive names are ${dist.version}-src.<ext>.
+   !-->
+  <target name="export-source"
+          description="-> creates the source distribution archives">
+
+    <antcall target="create_archives">
+      <param name="source.required" value="true"/>
+      <param name="archive.name" value="${dist.version}-src"/>
+    </antcall>
+
+  </target>
+
+  <!--
+   !   ===========================
+   !   Create the runonly releases
+   !   ===========================
+   !
+   !  Creates the runonly "zip", "tar" and "bzip" archives of the
+   !  products of the "dist" target.
+   !
+   !  The archive names are ${dist.version}-bin.<ext>.
+   !-->
+  <target name="export-runonly"
+          description="-> creates the runonly distribution archives">
+
+    <antcall target="create_archives">
+      <param name="binary.required" value="true"/>
+      <param name="archive.name" value="${dist.version}-bin"/>
+    </antcall>
+
+  </target>
+
+  <!--
+   ! Create release archives of the various types required. Use this
+   ! by an <antcall> and set the property "archive.name" to define what
+   ! name to use for the outfile files. The archives are written into
+   ! the directory ${star.archive.dir} (the local directory by default).
+   !
+   ! If the property "binary.required" is set then the files needed
+   ! for a run-only release are included and if "source.required" is
+   ! defined the source directory is also included.
+   !-->
+  <target name="create_archives"
+          depends="dist">
+
+    <mkdir dir="${star.archive.dir}"/>
+
+    <zip destfile="${star.archive.dir}/${archive.name}.zip">
+
+      <zipfileset dir="${dist.docs}" prefix="${name}/docs"/>
+      <zipfileset dir="${dist.dir}" includes="build.xml,README"
+                  prefix="${name}"/>
+
+      <zipfileset dir="${dist.lib}" prefix="${name}/lib">
+        <include name="**" if="binary.required"/>
+      </zipfileset>
+
+      <zipfileset dir="${src.dir}" prefix="${name}/src">
+        <include name="**" if="source.required"/>
+      </zipfileset>
+
+    </zip>
+
+    <tar longfile="gnu" destfile="${archive.name}.tar">
+
+      <tarfileset dir="${dist.docs}" prefix="${name}/docs"/>
+      <tarfileset dir="${dist.dir}" prefix="${name}">
+        <include name="build.xml"/>
+        <include name="README"/>
+      </tarfileset>
+
+      <tarfileset dir="${dist.lib}" prefix="${name}/lib">
+        <include name="**" if="binary.required"/>
+      </tarfileset>
+
+      <tarfileset dir="${src.dir}" prefix="${name}/src">
+        <include name="**" if="source.required"/>
+      </tarfileset>
+
+    </tar>
+
+    <gzip zipfile="${star.archive.dir}/${archive.name}.tar.gz"
+          src="${archive.name}.tar"/>
+    <bzip2 zipfile="${star.archive.dir}/${archive.name}.tar.bz2"
+           src="${archive.name}.tar"/>
+    <delete file="${archive.name}.tar"/>
+
+  </target>
+
+  <!--
+   !   ============================================
+   !   Cleans up build and distribution directories
+   !   ============================================
+   !-->
+  <target name="clean"
+          description="-> removes build and dist products">
+
+    <delete dir="${build.dir}"/>
+    <delete dir="${dist.lib}"/>
+    <delete dir="${dist.docs}"/>
+
+  </target>
+
+  <!--
+   !   ================================
+   !   Install into the "Starlink" tree
+   !   ================================
+   !
+   ! Installs the "dist" target products into another set of
+   ! directories.
+   !
+   ! An installed system is potentially "undoable" as the copied names
+   ! and package-specific directories are logged to "${install.log}".
+   !-->
+  <target name="install"
+          depends="dist"
+          description="-> install distribution into Starlink tree">
+
+    <!-- Installation based directories (based on "star.install")-->
+    <property name="star.lib" value="${star.install}/lib"/>
+    <property name="star.lib.pkg" value="${star.lib}/${name}"/>
+    <property name="star.docs" value="${star.install}/docs"/>
+    <property name="star.docs.pkg" value="${star.docs}/${name}"/>
+
+    <mkdir dir="${star.install}"/>
+    <mkdir dir="${star.lib.pkg}"/>
+    <mkdir dir="${star.docs.pkg}"/>
+
+    <loggedcopy todir="${star.lib}"
+                logfile="${install.log}"
+                overwrite="${install.overwrite}"
+                logfileAppend="false">
+      <fileset dir="${dist.lib}">
+        <include name="**/*.jnlp"/>
+        <include name="**/*.jar"/>
+      </fileset>
+    </loggedcopy>
+
+    <!-- Also remove the package-specific directory.
+     !   Note exact format is required.-->
+    <echo file="${install.log}" append="true">${star.lib.pkg}
+</echo>
+
+    <loggedcopy todir="${star.docs}"
+                logfile="${install.log}"
+                overwrite="${install.overwrite}"
+                logfileAppend="true">
+      <fileset dir="${dist.docs}"/>
+    </loggedcopy>
+    <echo file="${install.log}" append="true">${star.docs.pkg}
+</echo>
+
+  </target>
+
+  <!--
+   !   ========================================
+   !   Install runonly into the "Starlink" tree
+   !   ========================================
+   !
+   ! Do an install using only the contents of a binary release (a
+   ! source-free runonly system).
+   !-->
+  <target name="install-runonly"
+          description="-> install a runonly distribution into Starlink tree">
+
+     <!-- Make sure that the expected file structure exists, some
+          of these files can be missing if originally empty -->
+     <mkdir dir="${dist.dir}"/>
+     <mkdir dir="${dist.lib.pkg}"/>
+     <mkdir dir="${dist.docs.pkg}"/>
+
+     <!-- Do normal install, but with many targets switched off-->
+     <antcall target="install">
+      <param name="runonly.install" value="true"/>
+    </antcall>
+
+  </target>
+
+  <!--
+   !   ===================================
+   !   De-install from the "Starlink" tree
+   !   ===================================
+   !
+   ! Uses the content of the "${install.log}" to remove the files
+   ! that were copied into place by the install target.
+   !-->
+  <target name="deinstall"
+          description="-> undo the install target">
+
+    <available file="${install.log}" property="install.log.present"/>
+
+    <antcall target="real_deinstall"/>
+
+  </target>
+
+  <!-- Real deinstall target. Only activated if "install.log.present"
+   !   is defined -->
+  <target name="real_deinstall"
+          if="install.log.present">
+
+    <loadfile property="files" srcFile="${install.log}"/>
+    <listdelete>
+      <filelist dir="/" files="${files}"/>
+    </listdelete>
+
+    <delete file="${install.log}"/>
+
+  </target>
+
+  <!--
+   !   =============================
+   !   Creates the API documentation
+   !   =============================
+   !
+   !  Does nothing: the library's API documentation is built with the
+   !  library, from its sources.
+   !-->
+  <target name="javadocs"
+          description="-> does nothing">
+  </target>
+
+  <!--
+   !   ==========================================
+   !   Creates the API documentation java sources
+   !   ==========================================
+   !
+   !  Does nothing, as there are no sources here.
+   !-->
+  <target name="javadoc-sources"
+          description="-> does nothing">
+  </target>
+
+  <!--
+   !   =================
+   !   Compile testcases
+   !   =================
+   !-->
+  <target name="compile-tests"
+          depends="build"
+          if="testframework.present">
+
+    <mkdir dir="${build.tests}"/>
+
+    <javac srcdir="${tests.dir}"
+           destdir="${build.tests}"
+           encoding="${encoding}"
+           debug="${debug}"
+           source="${source.version}"
+           deprecation="${deprecation}" >
+      <classpath refid="tests-classpath"/>
+    </javac>
+
+    <!-- Copy the resources the tests read -->
+    <copy todir="${build.tests}">
+      <fileset dir="${tests.dir}" excludes="**/*.java"/>
+    </copy>
+
+  </target>
+
+  <!--
+   !   ============
+   !   Run testcase
+   !   ============
+   !-->
+  <target name="test"
+          depends="run-tests"
+          description="-> run JUnit tests"/>
+
+  <target name="run-tests"
+          depends="compile-tests">
+
+    <fail unless="testframework.present"
+          message="Test framework is not present"/>
+
+    <junit printsummary="${junit.summary}" haltonfailure="yes"
+           filtertrace="${junit.filtertrace}"
+           fork="${junit.fork}">
+      <classpath refid="tests-classpath"/>
+
+      <sysproperty key="build.tests" value="${build.tests}"/>
+      <sysproperty key="tests-classpath.value"
+                   value="${tests-classpath.value}"/>
+      <sysproperty key="java.awt.headless" value="${java.awt.headless}"/>
+
+      <formatter type="plain" usefile="false"/>
+
+      <batchtest>
+        <fileset dir="${tests.dir}">
+          <include name="**/*Test*.java"/>
+        </fileset>
+      </batchtest>
+
+    </junit>
+  </target>
+
+  <target name="run-single-test"
+          if="testcase"
+          depends="compile-tests"
+          description="-> runs the single unit test defined in the testcase property">
+
+    <fail unless="testframework.present"
+          message="Test framework is not present"/>
+
+    <junit printsummary="${junit.summary}"
+           haltonfailure="yes"
+           fork="${junit.fork}"
+           filtertrace="${junit.filtertrace}">
+      <sysproperty key="build.tests" value="${build.tests}"/>
+      <sysproperty key="tests-classpath.value"
+                   value="${tests-classpath.value}"/>
+      <sysproperty key="java.awt.headless" value="${java.awt.headless}"/>
+      <classpath refid="tests-classpath"/>
+      <formatter type="plain" usefile="false"/>
+      <test name="${testcase}"/>
+    </junit>
+  </target>
+
+  <!--
+   ! Get a DTD for this build file. Documentation suggests may be incomplete!
+   !
+   ! Use:
+   !
+   !    <!DOCTYPE project PUBLIC "-//ANT//DTD project//EN" "./project.dtd">
+   !
+   ! at head of document to include.
+   !-->
+  <target name="dtd">
+     <antstructure output="project.dtd"/>
+  </target>
+
+</project>

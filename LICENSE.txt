@@ -9,17 +9,28 @@ This license is hereby asserted to apply to all the original
 (non-third-party) source code and associated files in the packages
 from this starjava repository, specifically:
 
-   array      ecsv     help      ndx         sog       topcat
-   astgui     feather  jaiutil   pal         splat     treeview
-   astrogrid  fits     jniast    parquet     srb       ttools
-   auth       frog     jnihds    pds         startask  util
-   cdf        gbin     jnikappa  plastic     table     vo
-   coco       hapi     jpcs      registry    task      votable
-   connect    hds      mirage    rv          tfcat     xdoc
-   datanode   hdx      ndtools   soapserver  tjoin
+   array      datanode  hdx       ndx         sog       topcat
+   ast        ecsv      help      pal         splat     treeview
+   astgui     feather   jaiutil   parquet     srb       ttools
+   astrogrid  fits      jnihds    pds         startask  util
+   auth       frog      jnikappa  plastic     table     vo
+   cdf        gbin      jpcs      registry    task      votable
+   coco       hapi      mirage    rv          tfcat     xdoc
+   connect    hds       ndtools   soapserver  tjoin
 
 In particular this license applies to all the java classes in
 or under the uk.ac.starlink namespace.
 
 If LGPL licensing is not acceptable for particular usage requirements,
 it may be possible to provide the code under other licensing arrangements.
+
+Third-party code in native libraries
+------------------------------------
+
+SPLAT's native NDF library for aarch64 (splat/src/lib/aarch64/splat_libs.jar)
+statically contains HDF5 and is shipped with the shareable libraries
+libyaml and libgc (the Boehm-Demers-Weiser garbage collector).
+Their licences are in that jar, beside the libraries, as
+libhdf5.LICENCE (HDF5 1.10.4, BSD-style), libyaml.LICENCE (libyaml
+0.2.5, MIT) and libgc.LICENCE (bdwgc 8.2.8, permissive, notices to be
+retained); their sources are splat/src/jni/*.LICENCE.
