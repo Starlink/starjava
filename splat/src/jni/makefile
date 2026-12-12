@@ -129,7 +129,8 @@ OBJECT_FILES = $(C_ROUTINES:.c=.o)
 #  In either mode, the licence of each library linked in, when there is
 #  a <library>.LICENCE file (such as libhdf5.LICENCE) in this directory,
 #  is copied next to the shareable library; <library> is the file name
-#  without its extension and version (libgc.1.dylib gives libgc).
+#  without its version and extension (libgc.1.dylib and libgc.so.1 give
+#  libgc).
 
 LINK_MODE = extract
 SET_SHR_ID = :
@@ -168,7 +169,7 @@ $(SHAREABLE_LIBRARY): $(C_ROUTINES) $(OBJECT_FILES) $(LINK_SCRIPT)
 	fi; \
 	for f in $$linked ""; do \
 	   if test -n "$$f"; then \
-	      lib="`basename $$f | sed -E -e 's/\.(a|dylib|so)$$//' -e 's/[.-][0-9].*$$//'`"; \
+	      lib="`basename $$f | sed -E -e 's/[.-][0-9].*$$//' -e 's/\.(a|dylib|so)$$//'`"; \
 	      if test -r $$lib.LICENCE; then \
 	         echo "Copying $$lib.LICENCE"; \
 	         rm -f $(TARGET_LIB)/$$lib.LICENCE; \

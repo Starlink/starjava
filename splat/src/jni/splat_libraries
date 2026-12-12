@@ -14,8 +14,9 @@
 #  Description:
 #     Without arguments, lists the static archives (lib<name>.a) for
 #     the libraries that "ndf_link" names. With "-shareable", lists
-#     instead the shareable libraries (lib<name>.dylib, lib<name>.so,
-#     or the first lib<name>.*.dylib or lib<name>.so.*) of those named
+#     instead the shareable libraries (lib<name>.dylib, the first
+#     lib<name>.*.dylib, the first lib<name>.so.*, or lib<name>.so; on
+#     Linux the first lib<name>.so.* is usually the SONAME) of those named
 #     libraries that have no static archive in the search directories,
 #     such as libyaml and libgc in a Starlink installation.
 
@@ -84,8 +85,8 @@ for f in `ndf_link` ""; do
          elif test -z "$archive"; then
             for d in $library_path; do
                shareable=""
-               for s in $d/$name.dylib $d/$name.so $d/$name.*.dylib \
-                        $d/$name.so.*; do
+               for s in $d/$name.dylib $d/$name.*.dylib $d/$name.so.* \
+                        $d/$name.so; do
                   if test -r "$s"; then
                      shareable="$s"
                      break
