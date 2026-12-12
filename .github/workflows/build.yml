@@ -38,6 +38,10 @@ jobs:
       # system property it is also the java.awt.headless Ant property
       # that the forked tests are given.
       ANT_OPTS: -Djava.awt.headless=true
+      # The runner image sets ANT_HOME to its own Ant, which ant/bin/ant
+      # would then run; the build needs the bundled Ant, whose ant.jar
+      # defines starjava's tasks and types such as extclasspath.
+      ANT_HOME: ${{ github.workspace }}/ant
     steps:
       - uses: actions/checkout@v4
 
