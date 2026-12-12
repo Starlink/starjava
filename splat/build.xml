@@ -1418,7 +1418,7 @@ JNI libraries not built (NDF library not installed in ${stardev})"
        !   as they are the only two ways that we support. -->
       <!--sysproperty key="java.library.path" value="${jni-ldpath}"/-->
       <env key="LD_LIBRARY_PATH" value="${jni-ldpath}"/>
-      <env key="DYLD_LIBRARY_PATH" value="{$jni-ldpath}"/>
+      <env key="DYLD_LIBRARY_PATH" value="${jni-ldpath}"/>
 
       <sysproperty key="build.tests" value="${build.tests}"/>
       <sysproperty key="tests-classpath.value"
