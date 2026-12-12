@@ -62,10 +62,23 @@
 
 #  PC systems:
 #  ==========
-#  Intel PC running Linux.
+#  PC running Linux.
+#    Only the members of the Starlink archives that are needed are
+#    linked (GNU ld does not search archives repeatedly, hence the
+#    group), so no Fortran runtime is needed, and libraries the
+#    installation has only as shareable libraries (libyaml, libgc) are
+#    copied beside libsplat, which finds them through an $ORIGIN
+#    run path, so that the library loads with no Starlink installation.
+#    The dynamic linker looks for a copy by its SONAME, so a copy must
+#    have been made under that name. -lz is for HDF5, and -ldl and
+#    -lpthread are for HDF5 and libgc on C libraries older than glibc
+#    2.34, where they are not part of libc.
 #  ----------------------
             ix86_Linux)
-               BLD_SHR='f() { $(CC) -shared -o $$1 $$2 -lm -lgcc -lc;}; f'
+               LDFLAGS=${LDFLAGS:=}
+               LINK_MODE='archive'
+               SET_SHR_ID='f() { s=`readelf -d $$1 | sed -n "s/.*(SONAME).*\[\(.*\)\]$$/\1/p"`; if test -n "$$s" && test "$$s" != "$$2"; then echo "$$1 has SONAME $$s, so it must be copied under that name" >&2; exit 1; fi; }; f'
+               BLD_SHR='f() { $(CC) $(LDFLAGS) -shared -Wl,-soname,`basename $$1` -Wl,-rpath,\$$ORIGIN -o $$1 $$2 -Wl,--start-group $$3 -Wl,--end-group -lz -ldl -lpthread -lm -lc; }; f'
                CC='gcc'
                CFLAGS='-I. $(ADDINCS) -I$(JAVA_INCLUDE) -I$(JAVA_SYSTEM_INCLUDE) -I$(STAR_INC) -O -fPIC'
                SHARE='.so'
