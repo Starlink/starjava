@@ -21,6 +21,7 @@ import org.json.JSONTokener;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -189,7 +190,7 @@ public class Vocabulary {
 
         /* Prepare a parser that can read an RDF SAX stream and
          * extract vocabulary information from it. */
-        SAXParserFactory spfact = SAXParserFactory.newInstance();
+        SAXParserFactory spfact = SafeXml.createSAXParserFactory();
         SAXParser parser;
         try {
             spfact.setNamespaceAware( false );

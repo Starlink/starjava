@@ -28,6 +28,7 @@ import org.xml.sax.XMLReader;
 import uk.ac.starlink.auth.AuthManager;
 import uk.ac.starlink.table.StoragePolicy;
 import uk.ac.starlink.util.DataSource;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.SourceReader;
 import uk.ac.starlink.util.StarEntityResolver;
 
@@ -493,7 +494,7 @@ public class VOElementFactory {
             throws SAXException {
 
         /* Get a SAX parser. */
-        SAXParserFactory spfact = SAXParserFactory.newInstance();
+        SAXParserFactory spfact = SafeXml.createSAXParserFactory();
         spfact.setValidating( validating );
         Namespacing.getInstance().configureSAXParserFactory( spfact );
         SAXParser sparser;
@@ -505,7 +506,7 @@ public class VOElementFactory {
 
             /* Failed for some reason - try it with nothing fancy then. */
             try {
-                sparser = SAXParserFactory.newInstance().newSAXParser();
+                sparser = SafeXml.createSAXParserFactory().newSAXParser();
             }
             catch ( ParserConfigurationException e2 ) {
                 throw (SAXException) new SAXException( e2 )

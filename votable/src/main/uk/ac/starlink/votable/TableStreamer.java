@@ -14,6 +14,7 @@ import org.xml.sax.XMLReader;
 import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.table.TableFormatException;
 import uk.ac.starlink.table.TableSink;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.StarEntityResolver;
 
 /**
@@ -134,7 +135,7 @@ class TableStreamer extends TableContentHandler implements TableHandler {
         /* Get a SAX parser. */
         XMLReader parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setValidating( false );
             streamer.namespacing_.configureSAXParserFactory( spfact );
             parser = spfact.newSAXParser().getXMLReader();

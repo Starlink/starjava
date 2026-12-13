@@ -16,6 +16,7 @@ import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.SAXException;
 import uk.ac.starlink.auth.AuthManager;
 import uk.ac.starlink.util.ContentCoding;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 import uk.ac.starlink.vo.ColumnMeta;
 import uk.ac.starlink.vo.ForeignMeta;
@@ -161,7 +162,7 @@ public class TablesEndpointStage extends TableMetadataStage {
         /* Prepare SAX parser. */
         final SAXParser parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setNamespaceAware( false );
             spfact.setValidating( false );
             parser = spfact.newSAXParser();

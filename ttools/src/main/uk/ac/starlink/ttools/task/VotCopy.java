@@ -34,6 +34,7 @@ import uk.ac.starlink.task.UsageException;
 import uk.ac.starlink.ttools.copy.VotCopyHandler;
 import uk.ac.starlink.ttools.votlint.VersionDetector;
 import uk.ac.starlink.util.DataSource;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.StarEntityResolver;
 import uk.ac.starlink.votable.DataFormat;
 import uk.ac.starlink.votable.VOTableVersion;
@@ -445,7 +446,7 @@ public class VotCopy implements Task {
         /* Create a SAX parser. */
         XMLReader parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setValidating( false );
             spfact.setNamespaceAware( true );
             trySetFeature( spfact, "namespace-prefixes", true );
