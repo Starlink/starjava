@@ -69,7 +69,7 @@ import uk.ac.starlink.util.DataSource;
  * provide a StarTable it can start up TOPCAT for instance.
  * This cannot be done within the DATANODE package itself (though it
  * would be easier to write if it could) since DATANODE is and must
- * be compiled prior to applications like TOPCAT, SPLAT and SoG,
+ * be compiled prior to applications like TOPCAT and SPLAT,
  * since they want to use it.
  *
  * @author   Mark Taylor (Starlink)
@@ -502,7 +502,7 @@ public class ApplicationDetailViewer implements DetailViewer {
             } );
         }
 
-        if ( ( ndim == 2 || endim == 2 ) && NodeUtil.hasJAI() ) {
+        if ( ndim == 2 || endim == 2 ) {
             addPane( "Image display", new ComponentMaker() {
                 public JComponent getComponent() throws IOException {
                     if ( endim == 2 && ndim != 2 ) {
@@ -517,7 +517,7 @@ public class ApplicationDetailViewer implements DetailViewer {
             } );
         }
 
-        if ( endim > 2 && NodeUtil.hasJAI() ) {
+        if ( endim > 2 ) {
             addPane( "Slices", new ComponentMaker() {
                 public JComponent getComponent() {
                     try {
@@ -537,7 +537,7 @@ public class ApplicationDetailViewer implements DetailViewer {
             } );
         }
 
-        if ( endim == 3 && NodeUtil.hasJAI() ) {
+        if ( endim == 3 ) {
             addPane( "Collapsed", new ComponentMaker() {
                 public JComponent getComponent() throws IOException {
                     if ( endim != ndim ) {
@@ -558,14 +558,6 @@ public class ApplicationDetailViewer implements DetailViewer {
             if ( displayer.canDisplay( ndx ) ) {
                 addAction( new NdxDisplayAction( displayer, ndx, "SPLAT",
                                                  IconFactory.SPLAT ) );
-            }
-        }
-
-        if ( ndim == 2 && endim == 2 ) {
-            final SogNdxDisplayer displayer = SogNdxDisplayer.getInstance();
-            if ( displayer.canDisplay( ndx ) ) {
-                addAction( new NdxDisplayAction( displayer, ndx, "SoG",
-                                                 IconFactory.SOG ) );
             }
         }
     }

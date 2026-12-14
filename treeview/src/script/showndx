@@ -9,8 +9,8 @@
 
 #  Description:
 #     This is a simple command to display NDXs.  It currently uses
-#     SPLAT for 1-d NDXs, SoG for 2-d NDXs, and refuses to cope with
-#     any other dimensionality.
+#     SPLAT for 1-d NDXs, and refuses to cope with any other
+#     dimensionality.
 
 #  Authors:
 #     MBT: Mark Taylor

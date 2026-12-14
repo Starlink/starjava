@@ -4,30 +4,30 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Rectangle;
-import java.awt.geom.Rectangle2D;
-import java.awt.image.RenderedImage;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
-import javax.media.jai.PlanarImage;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import jsky.image.ImageProcessor;
-import jsky.image.gui.ImageDisplay;
+import javax.swing.SwingWorker;
 import uk.ac.starlink.array.NDArray;
 import uk.ac.starlink.ast.FrameSet;
 import uk.ac.starlink.ast.Plot;
 
 /**
  * This is the business end of an ImageViewer - it displays
- * an image in an unadorned window, and generates a corresponding 
+ * an image in an unadorned window, and generates a corresponding
  * Plot object if WCS info is supplied.
  * <p>
- * You can choose whether the display is updated asynchronously or not. 
- * If so, display updates are done in a thread out of the event
- * dispatcher and the display is updated tile by tile.  This looks kind
- * of messy but you can see what's going on.   If not, the GUI can
- * hang while the image is calculated.  In general you should go for
- * async updates if the calculation time may be long.
+ * You can choose whether the image is calculated asynchronously or not.
+ * If so, the pixels are read and the image is made in a background
+ * thread, and a message is shown in its place until it is ready.
+ * If not, the GUI can hang while the image is calculated.
+ * In general you should go for async updates if the calculation time
+ * may be long.
  *
  * @author   Mark Taylor (Starlink)
  */
@@ -37,50 +37,25 @@ public class ImageViewPane extends JPanel {
     private JPanel plotPanel;
     private boolean doPlot = true;
 
+    private static final Logger logger_ =
+        Logger.getLogger( "uk.ac.starlink.treeview" );
+
     /**
      * Construct an image view from an NDArray.
      *
      * @param  nda   a 2-dimensional readable NDArray with random access.
      * @param  wcs     an AST frameset containing coordinate information.
      *                 May be null
-     * @param  async   true if the display may be updated asynchronously
+     * @param  async   true if the image may be calculated asynchronously
      * @throws  IOException  if there is an error in data access
      */
-    public ImageViewPane( NDArray nda, FrameSet wcs,
+    public ImageViewPane( final NDArray nda, FrameSet wcs,
                           boolean async ) throws IOException {
-        this( new NDArrayImage( nda ), nda.getShape().getOrigin(),
-              nda.getBadHandler().getBadValue(), wcs, async );
-    }
-
-    /**
-     * Construct an image view given a RenderedImage.  It may have a
-     * non-zero origin and which optionally displays coordinate grids.
-     *
-     * @param  im      a RenderedImage on which to base the display
-     * @param  origin  a 2-element array giving the pixel coords of the
-     *                 data origin
-     * @param  badval  magic bad value as a Number
-     * @param  wcs     an AST frameset containing coordinate information.
-     *                 May be null
-     * @param  async   true if the display may be updated asynchronously
-     */
-    private ImageViewPane( RenderedImage im, long[] origin, Number badValue,
-                           FrameSet wcs, boolean async ) {
-
-        /* Get the bad value as a double. */
-        final double badval = ( badValue == null ) ? Double.NaN
-                                                   : badValue.doubleValue();
-
-        /* Turn it into a PlanarImage and do more setup. */
-        PlanarImage pim = PlanarImage.wrapRenderedImage( im );
-        Dimension picsize = new Dimension( pim.getWidth(), pim.getHeight() );
-        final ImageDisplay disp = async ? new AsynchronousImageDisplay()
-                                        : new ImageDisplay();
-
-        disp.setPrescaled( true );
-        disp.setImmediateMode( true );
-        disp.setPreferredSize( picsize );
-        disp.setOpaque( false );
+        long[] dims = nda.getShape().getDims();
+        int width = (int) dims[ 0 ];
+        int height = (int) dims[ 1 ];
+        final ImagePanel disp = new ImagePanel();
+        disp.setPreferredSize( new Dimension( width, height ) );
 
         /* Arrange coordinate plotting if necessary. */
         JComponent mainPanel;
@@ -92,16 +67,14 @@ public class ImageViewPane extends JPanel {
             int tgap = 40;
             int bgap = 50;
             Dimension holdersize =
-                new Dimension( pim.getWidth() + lgap + rgap,
-                               pim.getHeight() + tgap + bgap );
+                new Dimension( width + lgap + rgap, height + tgap + bgap );
             Rectangle outRect = new Rectangle( holdersize );
-            Rectangle inRect = new Rectangle( lgap, tgap,
-                                              pim.getWidth(), pim.getHeight() );
+            Rectangle inRect = new Rectangle( lgap, tgap, width, height );
             double[] basebox = new double[ 4 ];
             basebox[ 0 ] = 0.5;
             basebox[ 1 ] = 0.5;
-            basebox[ 2 ] = 0.5 + pim.getWidth();
-            basebox[ 3 ] = 0.5 + pim.getHeight();
+            basebox[ 2 ] = 0.5 + width;
+            basebox[ 3 ] = 0.5 + height;
             plot = new Plot( wcs, outRect, basebox, lgap, rgap, bgap, tgap );
 
             /* Configure the Plot. */
@@ -121,14 +94,8 @@ public class ImageViewPane extends JPanel {
             plotPanel.setOpaque( false );
 
             /* Put both the image display and the plot panel into a new
-             * conainer which has no LayoutManager, doing placement manually
-             * so they line up properly (tried to do this with an OverlayLayout
-             * but couldn't get it to work). */
-            /* There is a problem with placing the Plot window over the
-             * image display window: since the image display window is 
-             * underneath its choice of cursor is not shown by the AWT.
-             * I don't know how to get round this, though some complicated
-             * fiddling with glassPanes might help. */
+             * container which has no LayoutManager, doing placement manually
+             * so they line up properly, with the plot on top. */
             JPanel holder = new JPanel();
             holder.setOpaque( false );
             holder.setLayout( null );
@@ -140,40 +107,39 @@ public class ImageViewPane extends JPanel {
             mainPanel = holder;
         }
 
-        /* No coordinates - just stick the PlanarImage into this panel. */
+        /* No coordinates - just put the image into this panel. */
         else {
             disp.setBorder( BorderFactory.createLineBorder( Color.BLACK, 1 ) );
             mainPanel = disp;
         }
         add( mainPanel );
 
-        /* Configure the image display panel. */
-        // This part should be done out of the Event Dispatcher thread
-        // really, but whenever I try to put it in a SwingWorker it ends
-        // up failing to set the data properly (get a blank screen).
-        int tx = Math.min( pim.getTileWidth(), pim.getWidth() );
-        int ty = Math.min( pim.getTileHeight(), pim.getHeight() );
-        Rectangle2D.Double sample = new Rectangle2D.Double( 0.0, 0.0, tx, ty );
-        final ImageProcessor ip = new ImageProcessor( pim, sample ) {
-            {
-                setBlank( badval );
-            }
-        };
-        ip.setReverseY( true );
-        boolean done = false;
-        for ( int ix = 0; ix < pim.getWidth() / tx && ! done; ix++ ) {
-            for ( int iy = 0; iy < pim.getHeight() / ty && ! done; iy++ ) {
-                Rectangle2D.Double samp =
-                    new Rectangle2D.Double( (double) ix * tx, (double) iy * ty,
-                                            tx, ty );
-                ip.autoSetCutLevels( 98.0, samp );
-                if ( ip.getLowCut() < ip.getHighCut() ) {
-                    done = true;
+        /* Make the image, now or in the background. */
+        if ( async ) {
+            disp.setMessage( "Reading image..." );
+            new SwingWorker<BufferedImage,Void>() {
+                protected BufferedImage doInBackground() throws IOException {
+                    return NDArrayImage.createImage( nda );
                 }
-            }
+                protected void done() {
+                    try {
+                        disp.setImage( get() );
+                    }
+                    catch ( InterruptedException e ) {
+                        disp.setMessage( "Interrupted" );
+                    }
+                    catch ( ExecutionException e ) {
+                        Throwable err = e.getCause();
+                        logger_.log( Level.WARNING,
+                                     "Failed to make image", err );
+                        disp.setMessage( "Failed to make image: " + err );
+                    }
+                }
+            }.execute();
         }
-        ip.update();
-        disp.setImageProcessor( ip );
+        else {
+            disp.setImage( NDArrayImage.createImage( nda ) );
+        }
     }
 
     /**
@@ -206,5 +172,49 @@ public class ImageViewPane extends JPanel {
             plot.grid();
         }
         plotPanel.repaint();
+    }
+
+    /**
+     * Component which paints an image at its natural size,
+     * or a message while there is no image.
+     */
+    private static class ImagePanel extends JComponent {
+        private BufferedImage image_;
+        private String message_;
+
+        /**
+         * Sets the image to paint.
+         *
+         * @param  image  image
+         */
+        void setImage( BufferedImage image ) {
+            image_ = image;
+            message_ = null;
+            repaint();
+        }
+
+        /**
+         * Sets a message to show in place of the image.
+         *
+         * @param  message  message text
+         */
+        void setMessage( String message ) {
+            image_ = null;
+            message_ = message;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent( Graphics g ) {
+            super.paintComponent( g );
+            if ( image_ != null ) {
+                g.drawImage( image_, 0, 0, null );
+            }
+            else if ( message_ != null ) {
+                g.setColor( getForeground() );
+                g.drawString( message_, 10,
+                              10 + g.getFontMetrics().getAscent() );
+            }
+        }
     }
 }

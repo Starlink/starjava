@@ -165,7 +165,7 @@ public abstract class NdxDisplayer {
 
     /**
      * Attempts to display one or more NDXs using an appropriate viewer.
-     * Currently, it will pass a 1-d NDX to SPLAT and a 2-d one to SoG.
+     * Currently, it will pass a 1-d NDX to SPLAT.
      * If there is a problem displaying any of the NDXs a message will
      * be printed to standard error.
      *
@@ -189,12 +189,6 @@ public abstract class NdxDisplayer {
                         if ( ! SplatNdxDisplayer.getInstance()
                                                 .display( ndx, false ) ) {
                             failmsg = "SPLAT failed to display";
-                        }
-                    }
-                    else if ( ndim == 2 ) {
-                        if ( ! SogNdxDisplayer.getInstance()
-                                              .display( ndx, false ) ) {
-                            failmsg = "SoG failed to display";
                         }
                     }
                     else {

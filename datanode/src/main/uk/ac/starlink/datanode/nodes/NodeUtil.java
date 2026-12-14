@@ -17,7 +17,6 @@ public class NodeUtil {
 
     private static Boolean hasAST_;
     private static Boolean hasHDS_;
-    private static Boolean hasJAI_;
     private static Boolean hasGUI_;
     private static Boolean hasTAMFITS_;
 
@@ -80,30 +79,6 @@ public class NodeUtil {
             hasAST_ = Boolean.valueOf( AstPackage.isAvailable() );
         }
         return hasAST_.booleanValue();
-    }
-
-    /**
-     * Indicates whether the Java Advanced Imaging classes are available.
-     * These are an extension to the J2SE1.4, so may not be present if
-     * they have not been installed.
-     *
-     * @return  true iff JAI is available
-     */
-    public static boolean hasJAI() {
-        if ( hasJAI_ == null ) {
-            try {
-                /* Use this class because it's lightweight and won't cause a
-                 * whole cascade of other classes to be loaded. */
-                Class.forName( "javax.media.jai.util.CaselessStringKey" );
-                hasJAI_ = Boolean.TRUE;
-            }
-            catch ( ClassNotFoundException e ) {
-                hasJAI_ = Boolean.FALSE;
-                logger.warning(
-                    "JAI extension not present - no image display" );
-            }
-        }
-        return hasJAI_.booleanValue();
     }
 
     /**
