@@ -24,11 +24,6 @@ Downloads are available from:
 At present all development is performed with version 1.8.x as the target
 platform. Note we cannot distribute the SDK for licensing reasons.
 
-You will also need to have JAI installed as part of the SDK. JAI is the "Java
-Advanced Imaging API" which is currently part of SUNs "Desktop Java". The
-version of JAI being used can be determined from the README-jai.txt file in
-the Starlink JRE package (see the /star/java/jre directory).
-
 Now define STAR_JAVA to point at the "java" command of this:
 
    setenv STAR_JAVA /some/where/jdk1.x.x/bin/java
@@ -117,7 +112,7 @@ If this all worked you should now be able to type:
 
    % ../bin/treeview
 
-To use the applications FROG, SPLAT, SoG, TOPCAT and TREEVIEW you need to run
+To use the applications FROG, SPLAT, TOPCAT and TREEVIEW you need to run
 the various scripts found in the sub-directories of ../bin (if you have
 STARJAVA already installed check the environment variables and aliases and
 re-define these as appropriate).

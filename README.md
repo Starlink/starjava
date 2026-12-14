@@ -41,13 +41,7 @@ put the `jaxb-api` and `javax.activation-api` jars on the `CLASSPATH`.
 On JDK 11 and later the build therefore builds SPLAT only when both
 are present, and otherwise reports that SPLAT was not built.
 Treeview uses SPLAT and FROG needs the bsh jar SPLAT's build supplies,
-so without SPLAT they fail to build even if JAI is present.
-
-In order to build Treeview, SoG and certain other packages,
-Java Advanced Imaging (JAI) must be installed in the JDK.
-JAI can be obtained from
-https://www.oracle.com/java/technologies/advanced-imaging-api.html.
-But if you only need TOPCAT or SPLAT, this is not necessary.
+so they are built only when SPLAT is.
 
 ### Instructions
 

@@ -116,16 +116,17 @@
    !  that all properties defined in this file are passed on.
    !-->
   <target name="call_package_ant"
-          depends="call_package_ant_nojai, call_package_ant_jaxb,
-                   call_package_ant_jai, report_jaxb, report_jai">
+          depends="call_package_ant_nojaxb, call_package_ant_jaxb,
+                   report_jaxb">
   </target>
 
   <!--
-   !  ====================================================
-   !  Execute ANT in subdirectories without JAI dependency
-   !  ====================================================
+   !  =================================================================
+   !  Execute ANT in subdirectories without JAXB and javax.activation
+   !  dependency
+   !  =================================================================
    !-->
-  <target name="call_package_ant_nojai">
+  <target name="call_package_ant_nojaxb">
 
     <echo message="Executing JUnit target: ${what}"/>
     <ant dir="./junit" target="${what}"/>
@@ -287,29 +288,14 @@
    !  Execute ANT in subdirectories with JAXB and javax.activation
    !  dependency
    !  ==============================================================
+   !
+   !  Treeview uses SPLAT, and FROG uses the bsh jar from SPLAT's build,
+   !  so they are built with it.
    !-->
   <target name="call_package_ant_jaxb" if="jaxb.present">
 
     <echo message="Executing SPLAT target: ${what}"/>
     <ant dir="./splat" target="${what}"/>
-
-  </target>
-
-  <!--
-   !  =================================================
-   !  Execute ANT in subdirectories with JAI dependency
-   !  =================================================
-   !-->
-  <target name="call_package_ant_jai" if="jai.present">
-
-    <echo message="Executing JSky target: ${what}"/>
-    <ant dir="./jsky" target="${what}"/>
-
-    <echo message="Executing JAIUtil target: ${what}"/>
-    <ant dir="./jaiutil" target="${what}"/>
-
-    <echo message="Executing SOG target: ${what}"/>
-    <ant dir="./sog" target="${what}"/>
 
     <echo message="Executing Treeview target: ${what}"/>
     <ant dir="./treeview" target="${what}"/>
@@ -317,29 +303,6 @@
     <echo message="Executing FROG target: ${what}"/>
     <ant dir="./frog" target="${what}"/>
 
-  </target>
-
-  <!--
-   !  ========================================================
-   !  Check whether Java Advanced Imaging extension is present
-   !  ========================================================
-   !
-   !  The build will take place either with or without the JAI extension
-   !  classes, which are required for a few of the packages.
-   !  In the absence of JAI, no attempt will be made to build
-   !  those JAI-dependent packages.
-   !-->
-  <target name="check_jai">
-    <available property="jai.present" classname="javax.media.jai.JAI"/>
-  </target>
-
-  <!--
-   !  =====================================================
-   !  Issue a message if JAI-dependent packages are skipped
-   !  =====================================================
-   !-->
-  <target name="report_jai" unless="jai.present">
-    <echo message="JAI not present; some packages were not built"/>
   </target>
 
   <!--
@@ -378,7 +341,7 @@
    !  proceed. This isn't used at present, but shows the sort of thing
    !  you might want to do.
    !-->
-  <target name="prepare" depends="check_jai, check_jaxb">
+  <target name="prepare" depends="check_jaxb">
     <tstamp>
       <format property="year" pattern="yyyy" />
     </tstamp>

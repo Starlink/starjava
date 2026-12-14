@@ -568,7 +568,6 @@
       <arg value="-xjar"/><arg value="junit.jar"/>
       <arg value="-xjar"/><arg value="log4j.jar"/>
       <arg value="-xjar"/><arg value="log4j-core.jar"/>
-      <arg value="-xjar"/><arg value="jsky/jel.jar"/>
       <arg value="-xjar"/><arg value="gsi-classes.jar"/>
       <arg value="-xjar"/><arg value="oldfits.jar"/>
       <arg value="-xjar"/><arg value="parquet-mr-stil.jar"/>
@@ -589,7 +588,6 @@
       <arg value="-xjar"/><arg value="junit.jar"/>
       <arg value="-xjar"/><arg value="log4j.jar"/>
       <arg value="-xjar"/><arg value="log4j-core.jar"/>
-      <arg value="-xjar"/><arg value="jsky/jel.jar"/>
       <arg value="-xjar"/><arg value="gsi-classes.jar"/>
       <arg value="-xjar"/><arg value="oldfits.jar"/>
       <arg value="-xent"/><arg value="*"/>
@@ -1425,7 +1423,7 @@
        !   But, FOP tries JAI in preference to JIMI if both are present
        !   (FOP docs say JAI is faster, though both seem exceedingly slow),
        !   so we have to ensure that JAI is not on the classpath.
-       !   Since SoG requires JAI, it is probably in the JDK's
+       !   If JAI is installed, it is probably in the JDK's
        !   extensions directory.  So here we reset the java.ext.dirs
        !   so that JAI doesn't get picked up.
        !   If we ever upgrade to a later FOP, we can dispense with both JIMI
