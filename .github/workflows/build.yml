@@ -3,8 +3,10 @@
 # to a directory outside the checkout (star.dir); some tests need it, as
 # they load native libraries (JNIHDS) from its lib/<arch> directory.
 #
-# Packages that need JAI (JSky, SPLAT, JAIUtil, SoG, Treeview, FROG) are
-# skipped by the top-level build, since no JAI is installed here.
+# SPLAT needs the JAXB and javax.activation APIs, and Treeview and FROG
+# are built only with SPLAT: Java 8 has the APIs, and for Java 21 their
+# jars are put on CLASSPATH as README.md says, so all three are built and
+# tested on both.
 #
 # Every package's JUnit task has haltonfailure="yes", so a failing test
 # fails that package's Ant build, the top-level build and the job.
@@ -54,14 +56,34 @@ jobs:
 
       # The parquet package downloads its dependency jars from Maven
       # Central into parquet/src/cache, and downloads only those it does
-      # not find there, so keeping that directory between runs saves
-      # most builds from depending on Maven Central.
+      # not find there; the JAXB step below does the same in its own
+      # directory.  Keeping both directories between runs saves most
+      # builds from depending on Maven Central.  The key includes the
+      # Java version since only the Java 21 job has the JAXB jars.
       - name: Restore downloaded jars
         id: downloads
         uses: actions/cache/restore@v4
         with:
-          path: parquet/src/cache
-          key: downloads-${{ hashFiles('parquet/build.xml', '.github/workflows/build.yml') }}
+          path: |
+            parquet/src/cache
+            ${{ runner.temp }}/jaxb
+          key: downloads-java${{ matrix.java }}-${{ hashFiles('parquet/build.xml', '.github/workflows/build.yml') }}
+
+      - name: Put the JAXB and javax.activation API jars on CLASSPATH
+        if: matrix.java != '8'
+        run: |
+          dir="$RUNNER_TEMP/jaxb"
+          mkdir -p "$dir"
+          cd "$dir"
+          test -f jaxb-api-2.3.1.jar ||
+            curl -fsSLO https://repo1.maven.org/maven2/javax/xml/bind/jaxb-api/2.3.1/jaxb-api-2.3.1.jar
+          test -f javax.activation-api-1.2.0.jar ||
+            curl -fsSLO https://repo1.maven.org/maven2/javax/activation/javax.activation-api/1.2.0/javax.activation-api-1.2.0.jar
+          sha256sum -c <<'EOF'
+          88b955a0df57880a26a74708bc34f74dcaf8ebf4e78843a28b50eae945732b06  jaxb-api-2.3.1.jar
+          43fdef0b5b6ceb31b0424b208b930c74ab58fac2ceeb7b3f6fd3aeb8b5ca4393  javax.activation-api-1.2.0.jar
+          EOF
+          echo "CLASSPATH=$dir/jaxb-api-2.3.1.jar:$dir/javax.activation-api-1.2.0.jar" >> "$GITHUB_ENV"
 
       - name: Build and install
         run: ant/bin/ant -Dstar.dir="$RUNNER_TEMP/star" build install
@@ -72,8 +94,16 @@ jobs:
         if: steps.downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: parquet/src/cache
-          key: downloads-${{ hashFiles('parquet/build.xml', '.github/workflows/build.yml') }}
+          path: |
+            parquet/src/cache
+            ${{ runner.temp }}/jaxb
+          key: downloads-java${{ matrix.java }}-${{ hashFiles('parquet/build.xml', '.github/workflows/build.yml') }}
+
+      - name: Check that SPLAT, Treeview and FROG were built
+        run: |
+          test -d splat/build/classes/uk/ac/starlink/splat
+          test -d treeview/build/classes/uk/ac/starlink/treeview
+          test -d frog/build/classes/uk/ac/starlink/frog
 
       - name: Test
         run: ant/bin/ant -Dstar.dir="$RUNNER_TEMP/star" test
