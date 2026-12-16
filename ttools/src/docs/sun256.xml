@@ -16360,6 +16360,7 @@ eds. C. Gabriel et al., ASP Conf. Ser. 351, p. 666 (2006)
         in class <ref id="Gaia">Gaia</ref>
         for converting Gaia DR4 BP/RP mean spectra
         from continuous to sampled form.</li>
+    <li>Fix HTTP redirection code to close a security hole.</li>
     </ul>
     </p></dd>
 

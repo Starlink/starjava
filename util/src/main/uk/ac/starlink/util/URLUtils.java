@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import uk.ac.starlink.auth.Redirector;
 
 /**
  * Provides convenience methods for resolving URLs.
@@ -567,7 +568,7 @@ public class URLUtils {
             }
             String proto0 = url0.getProtocol().toLowerCase();
             String proto1 = url1.getProtocol().toLowerCase();
-            if ( "https".equals( proto0 ) && ! "https".equals( proto1 ) ) {
+            if ( ! Redirector.DEFAULT.willRedirect( proto0, proto1 ) ) {
                 throw new IOException( "Refuse to redirect " + proto0
                                      + " URL to " + proto1
                                      + " (" + url0 + " -> " + url1 + ")" );

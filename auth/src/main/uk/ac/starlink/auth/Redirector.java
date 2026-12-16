@@ -33,7 +33,7 @@ public abstract class Redirector {
 
     /**
      * Indicates whether a given HTTP response code should be followed
-     * as a redirect.  This will generaly return true for some or all
+     * as a redirect.  This will generally return true for some or all
      * 3xx values and false otherwise.
      * Codes for which true is returned are assumed to imply an
      * accompanying Location header.
@@ -112,9 +112,9 @@ public abstract class Redirector {
     /**
      * Returns an instance that redirects on a given list of 3xx codes.
      * If the supplied list is empty, no redirection is performed.
-     * Redirection between protocols is permitted except from HTTPS
-     * to other (less secure) protocols; not this differs from J2SE
-     * behaviour.
+     * Redirection is generally permitted only between identical protocols
+     * except that HTTP to (the more secure) HTTPS is also permitted;
+     * note this differs from J2SE behaviour.
      *
      * @param  redirectCodes  list of zero or more 3xx codes which are
      *                        to be treated as redirects
@@ -132,12 +132,14 @@ public abstract class Redirector {
                 return false;
             }
             public boolean willRedirect( String fromProto, String toProto ) {
-                if ( "https".equalsIgnoreCase( fromProto ) &&
-                     ! "https".equalsIgnoreCase( toProto ) ) {
-                    return false;
+                if ( fromProto != null && toProto != null ) {
+                    String from = fromProto.toLowerCase();
+                    String to = toProto.toLowerCase();
+                    return from.equals( to )
+                        || ( from.equals( "http" ) && to.equals( "https" ) );
                 }
                 else {
-                    return true;
+                    return false;
                 }
             }
         };
