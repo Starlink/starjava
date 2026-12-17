@@ -12,14 +12,19 @@ import uk.ac.starlink.array.NDArrays;
 import uk.ac.starlink.array.NDShape;
 import uk.ac.starlink.array.Requirements;
 import uk.ac.starlink.array.Type;
+import uk.ac.starlink.ttools.plot.Shader;
+import uk.ac.starlink.ttools.plot.Shaders;
 
 /**
- * Renders a 2-dimensional NDArray as a greyscale image.
- * The grey levels run linearly between cut levels which enclose
+ * Renders a 2-dimensional NDArray as a coloured image.
+ * The colour map levels run linearly between cut levels which enclose
  * the central 98% of the pixel values, and bad pixels are transparent.
  * The first pixel of the array is drawn at the bottom left of the image,
  * so that the Y axis points up as it does in the array's pixel
  * coordinates.
+ *
+ * @author   Mark Taylor
+ * @author   Claude
  */
 public class NDArrayImage {
 
@@ -29,7 +34,8 @@ public class NDArrayImage {
     /** Maximum number of pixel values used to work out the cut levels. */
     private static final int MAX_SAMPLE = 1000000;
 
-    private static final IndexColorModel GREY_MODEL = createGreyModel();
+    private static final IndexColorModel COLOR_MODEL =
+        createColorModel( Shaders.LUT_HEAT );
 
     /**
      * Private constructor prevents instantiation.
@@ -145,7 +151,7 @@ public class NDArrayImage {
                                       double lo, double hi ) {
         BufferedImage image =
             new BufferedImage( width, height, BufferedImage.TYPE_BYTE_INDEXED,
-                               GREY_MODEL );
+                               COLOR_MODEL );
         WritableRaster raster = image.getRaster();
         byte[] row = new byte[ width ];
         double scale = 254.0 / ( hi - lo );
@@ -185,5 +191,27 @@ public class NDArrayImage {
             grey[ i ] = (byte) Math.round( ( i - 1 ) * 255.0 / 254.0 );
         }
         return new IndexColorModel( 8, 256, grey, grey, grey, 0 );
+    }
+
+    /**
+     * Returns a colour model with a transparent entry at index 0
+     * and a coloured ramp in indices 1 to 255.
+     *
+     * @param   shader   colour map definition
+     * @return  colour model
+     */
+    private static IndexColorModel createColorModel( Shader shader ) {
+        byte[] grey = new byte[ 256 ];
+        byte[] r = new byte[ 256 ];
+        byte[] g = new byte[ 256 ];
+        byte[] b = new byte[ 256 ];
+        for ( int i = 1; i < 256; i++ ) {
+            float[] rgba = new float[ 4 ];
+            shader.adjustRgba( rgba, ( i - 1 ) / 255f );
+            r[ i ] = (byte) ( rgba[ 0 ] * 255 );
+            g[ i ] = (byte) ( rgba[ 1 ] * 255 );
+            b[ i ] = (byte) ( rgba[ 2 ] * 255 );
+        }
+        return new IndexColorModel( 8, 256, r, g, b, 0 );
     }
 }
