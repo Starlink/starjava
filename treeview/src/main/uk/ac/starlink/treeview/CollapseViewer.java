@@ -1,6 +1,7 @@
 package uk.ac.starlink.treeview;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import uk.ac.starlink.array.NDArray;
 import uk.ac.starlink.array.OrderedNDShape;
 import uk.ac.starlink.ast.FrameSet;
 import uk.ac.starlink.datanode.viewers.TreeviewLAF;
+import uk.ac.starlink.ttools.plot2.config.RangeSliderUtil;
 
 /**
  * Views a 3-dimensional array by collapsing it along one axis.
@@ -38,9 +40,7 @@ public class CollapseViewer extends JPanel {
     private long collOrigin;
     private long collDim;
     private JComboBox selecter;
-    private JSlider loSlider;
-    private JSlider hiSlider;
-    private boolean updating;
+    private JSlider rangeSlider;
     private JLabel rangeLabel = new JLabel();
 
     /**
@@ -73,7 +73,7 @@ public class CollapseViewer extends JPanel {
         selecter.addItemListener( new ItemListener() {
             public void itemStateChanged( ItemEvent evt ) {
                 if ( evt.getStateChange() == ItemEvent.SELECTED ) {
-                    updateDisplay( false );
+                    updateDisplay();
                 }
             }
         } );
@@ -85,25 +85,20 @@ public class CollapseViewer extends JPanel {
         selecterBox.add( Box.createGlue() );
         TreeviewLAF.configureControl( selecterBox );
 
-        /* Configure controls for selecting the collapse range: the first
-         * and last pixel along the collapse axis. */
-        ChangeListener rangeListener = new ChangeListener() {
+        /* Configure a control for selecting collapse range. */
+        rangeSlider = RangeSliderUtil.createRangeSlider( 0, 10 );
+        rangeSlider.setPreferredSize( new Dimension( 50, 38 ) );
+        rangeSlider.setPaintLabels( false );
+        rangeSlider.addChangeListener( new ChangeListener() {
             public void stateChanged( ChangeEvent evt ) {
-                if ( ! updating ) {
-                    updateDisplay( evt.getSource() == hiSlider );
-                }
+                updateDisplay();
             }
-        };
-        loSlider = new JSlider();
-        hiSlider = new JSlider();
-        loSlider.addChangeListener( rangeListener );
-        hiSlider.addChangeListener( rangeListener );
+        } );
 
-        /* Put the range sliders in a box. */
+        /* Put the range slider in a box. */
         JComponent rangeBox = new Box( BoxLayout.X_AXIS );
         rangeBox.add( new JLabel( "Range to average over: " ) );
-        rangeBox.add( loSlider );
-        rangeBox.add( hiSlider );
+        rangeBox.add( rangeSlider );
         rangeBox.add( rangeLabel );
         
         /* Place the controls in the control box. */
@@ -117,69 +112,57 @@ public class CollapseViewer extends JPanel {
         }
 
         /* Draw the initial state. */
-        updateDisplay( false );
+        updateDisplay();
     }
 
     /**
      * Method called when the controls have been changed so that a new
      * drawing may be required.
-     *
-     * @param  hiMoved  true if the upper end of the range was the one
-     *                  changed, so that the lower end should give way
-     *                  to it if they cross
      */
-    private void updateDisplay( boolean hiMoved ) {
-        updating = true;
-        try {
+    private void updateDisplay() {
 
-            /* If the collapse axis has changed, reset the range sliders
-             * to cover the whole axis. */
-            int ca = selecter.getSelectedIndex();
-            if ( ca != collAxis ) {
-                collAxis = ca;
-                collDim = -1; // force a redraw
-                int lo = (int) origin[ collAxis ];
-                int hi = (int) ( origin[ collAxis ] + dims[ collAxis ] - 1 );
-                loSlider.setMinimum( lo );
-                loSlider.setMaximum( hi );
-                hiSlider.setMinimum( lo );
-                hiSlider.setMaximum( hi );
-                loSlider.setValue( lo );
-                hiSlider.setValue( hi );
-            }
-
-            /* Keep the range non-empty. */
-            if ( loSlider.getValue() > hiSlider.getValue() ) {
-                if ( hiMoved ) {
-                    loSlider.setValue( hiSlider.getValue() );
-                }
-                else {
-                    hiSlider.setValue( loSlider.getValue() );
-                }
-            }
-        }
-        finally {
-            updating = false;
+        /* If the collapse axis has changed, reset the range slider, 
+         * which will cause another call of this update method in such
+         * a way as to force a redraw. */
+        int ca = selecter.getSelectedIndex();
+        if ( ca != collAxis ) {
+            collAxis = ca;
+            collDim = -1; // force a redraw
+            int lo = (int) origin[ collAxis ];
+            int hi = (int) ( lo + dims[ collAxis ] );
+            rangeSlider.setMinimum( lo );
+            rangeSlider.setMaximum( hi );
+            RangeSliderUtil.setSliderRange( rangeSlider, lo, hi );
         }
 
-        /* If the range has changed, redraw, though not until a slider
-         * has stopped moving. */
-        long co = loSlider.getValue();
-        long cd = hiSlider.getValue() - co + 1;
-        rangeLabel.setText( "  " + co + "+" + cd + "   " );
-        boolean adjusting = loSlider.getValueIsAdjusting()
-                         || hiSlider.getValueIsAdjusting();
-        if ( ! adjusting && ( co != collOrigin || cd != collDim ) ) {
+        /* Get the values of the range slider, rounding and sanity checking. */
+        int[] range = RangeSliderUtil.getSliderRange( rangeSlider );
+        int rmin = range[ 0 ];
+        int rmax = range[ 1 ];
+        int co = rmin;
+        co = Math.max( co, (int) origin[ collAxis ] );
+        co = Math.min( co, (int) ( origin[ collAxis ] + dims[ collAxis ] - 1 ));
+        int cd = rmax - rmin;
+        cd = Math.max( cd, 1 );
+        cd = Math.min( cd, (int) ( dims[ collAxis ] -
+                                   ( co - origin[ collAxis ] ) ) );
+        if ( co != rmin && co + cd != rmax ) {
+            RangeSliderUtil.setSliderRange( rangeSlider, co, co + cd );
+        }
+
+        /* If they have changed, redraw. */
+        if ( co != collOrigin || cd != collDim ) {
             collOrigin = co;
             collDim = cd;
-            ArrayImpl aimpl =
-                new CollapseArrayImpl( nda, collAxis, collOrigin, collDim );
-            try {
-                setArray( new BridgeNDArray( aimpl ), null );
-            }
-            catch ( IOException e ) {
-                e.printStackTrace();
-            }
+        }
+        rangeLabel.setText( "  " + collOrigin + "+" + collDim + "   " );
+        ArrayImpl aimpl = 
+            new CollapseArrayImpl( nda, collAxis, collOrigin, collDim );
+        try {
+            setArray( new BridgeNDArray( aimpl ), null );
+        }
+        catch ( IOException e ) {
+            e.printStackTrace();
         }
     }
 
@@ -192,7 +175,5 @@ public class CollapseViewer extends JPanel {
         }
         image = new ImageViewer( nda, wcs );
         add( image, BorderLayout.CENTER );
-        revalidate();
-        repaint();
     }
 }
