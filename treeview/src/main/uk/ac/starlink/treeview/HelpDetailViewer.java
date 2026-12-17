@@ -54,8 +54,6 @@ class HelpDetailViewer extends ApplicationDetailViewer {
                                                   : "not installed" );
         addKeyedItem( "JNIHDS", NodeUtil.hasHDS() ? "installed" 
                                                   : "not installed" );
-        addKeyedItem( "JAI", NodeUtil.hasJAI() ? "installed" 
-                                               : "not installed" );
         addKeyedItem( "TAMFITS", NodeUtil.hasTAMFITS() ? "installed"
                                                        : "not installed" );
 

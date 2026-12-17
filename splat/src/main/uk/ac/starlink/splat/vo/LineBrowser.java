@@ -16,6 +16,7 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.logging.Logger;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
@@ -23,9 +24,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
+import javax.swing.SwingWorker;
 
-import jsky.util.Logger;
-import jsky.util.SwingWorker;
 import uk.ac.starlink.splat.data.LineIDSpecData;
 import uk.ac.starlink.splat.data.LineIDTableSpecDataImpl;
 import uk.ac.starlink.splat.data.SpecData;
@@ -37,6 +37,7 @@ import uk.ac.starlink.splat.iface.SplatBrowser;
 import uk.ac.starlink.splat.plot.PlotControl;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.splat.util.Utilities;
+import uk.ac.starlink.splat.util.WorkerUtilities;
 import uk.ac.starlink.splat.vamdc.VAMDCLib;
 import uk.ac.starlink.table.DescribedValue;
 import uk.ac.starlink.table.RowListStarTable;
@@ -46,6 +47,9 @@ import uk.ac.starlink.table.gui.StarJTable;
 import uk.ac.starlink.votable.VOTableBuilder;
 
 public class LineBrowser extends JFrame implements  MouseListener, PlotListener {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.vo.LineBrowser" );
+
 
     private LinesResultsPanel resultsPanel;
     private SplatBrowser browser;
@@ -266,14 +270,14 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
            else
                queryString= makeVamdcQuery(ranges, lambdas, element, stage, currentTable.getAccessURL(row));
 
-           Logger.info(this, "query= "+queryString);
+           logger.info( "query= "+queryString);
            final ProgressPanel progressPanel = new ProgressPanel( "Querying: " + shortname );
            progressFrame.addProgressPanel( progressPanel );
 
-           final SwingWorker worker = new SwingWorker()
+           final SwingWorker<Void,Void> worker = new SwingWorker<Void,Void>()
            {
                boolean interrupted = false;
-               public Object construct() 
+               protected Void doInBackground() 
                {
                    progressPanel.start();
                    try {
@@ -286,11 +290,14 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
                }
 
 
-               public void finished()
+               protected void done()
                {
+                   if ( WorkerUtilities.failed( this ) ) {
+                       return;
+                   }
                    progressPanel.stop();
                    //  Display the results.
-                   if ( ! interrupted ) {
+                   if ( ! interrupted && ! isCancelled() ) {
                        //        addResultsDisplay( ssaQuery );
                    }
                }
@@ -300,12 +307,12 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
                public void actionPerformed( ActionEvent e )
                {
                    if ( worker != null ) {
-                       worker.interrupt();
+                       worker.cancel( true );
                    }
                }
            });
 
-           worker.start();  
+           WorkerUtilities.start( worker );  
        }
 
 
@@ -405,11 +412,11 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
             queryURL = new URL(query);
             con = queryURL.openConnection();
         } catch (MalformedURLException e) {
-            Logger.info(this, "Malformed query URL");
+            logger.info( "Malformed query URL");
             progressPanel.logMessage("Error");
             return;
         } catch (IOException e) {
-            Logger.info(this, "IO Exception when creating query URL");
+            logger.info( "IO Exception when creating query URL");
             progressPanel.logMessage("Error");
             return;
         }
@@ -419,7 +426,7 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
             try {
                 code = ((HttpURLConnection)con).getResponseCode();
             } catch (IOException e) {
-                Logger.info(this, e.getMessage());
+                logger.info( e.getMessage());
                 return;
             }
 
@@ -434,19 +441,19 @@ public class LineBrowser extends JFrame implements  MouseListener, PlotListener 
                     newurl = new URL(newloc);
                     con = newurl.openConnection();
                 } catch (MalformedURLException e) {
-                    Logger.info(this, "Malformed query URL");
+                    logger.info( "Malformed query URL");
                     progressPanel.logMessage("Error");
                     return;
                    
                 } catch (IOException e) {
-                    Logger.info(this, "IO Exception when creating query URL");
+                    logger.info( "IO Exception when creating query URL");
                     progressPanel.logMessage("Error");
                   
                     return;
                 }
             }
             if ( code == HttpURLConnection.HTTP_NO_CONTENT) {
-                Logger.info(this, "Query returned no content");
+                logger.info( "Query returned no content");
                 progressPanel.logMessage("NO CONTENT");
                 return;
             }

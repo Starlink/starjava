@@ -20,12 +20,11 @@ import uk.ac.starlink.datanode.viewers.TreeviewLAF;
  * over the top.  Some basic controls for configuring the display
  * may be available.
  * <p>
- * You can choose whether the display is updated asynchronously or not.
- * If so, display updates are done in a thread out of the event
- * dispatcher and the display is updated tile by tile.  This looks kind
- * of messy but you can see what's going on.   If not, the GUI can 
- * hang while the image is calculated.  In general you should go for 
- * async updates if the calculation time may be long.
+ * You can choose whether the image is calculated asynchronously or not.
+ * If so, it is made in a thread out of the event dispatcher and
+ * shown when it is ready.  If not, the GUI can hang while the image
+ * is calculated.  In general you should go for async updates if the
+ * calculation time may be long.
  *
  * @author   Mark Taylor (Starlink)
  */
@@ -50,7 +49,7 @@ class ImageViewer extends JPanel {
      * @param  nda   a 2-dimensional readable NDArray with random access.
      * @param  wcs     an AST frameset containing coordinate information.
      *                 May be null
-     * @param  async   true if the display may be updated asynchronously
+     * @param  async   true if the image may be calculated asynchronously
      * @throws  IOException  if there is an error in data access
      */
     public ImageViewer( NDArray nda, FrameSet wcs, boolean async ) 

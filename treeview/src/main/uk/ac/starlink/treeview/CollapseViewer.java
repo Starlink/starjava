@@ -11,15 +11,16 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSlider;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
-import jsky.util.gui.VRangeSlider;
 import uk.ac.starlink.array.ArrayImpl;
 import uk.ac.starlink.array.BridgeNDArray;
 import uk.ac.starlink.array.NDArray;
 import uk.ac.starlink.array.OrderedNDShape;
 import uk.ac.starlink.ast.FrameSet;
 import uk.ac.starlink.datanode.viewers.TreeviewLAF;
+import uk.ac.starlink.ttools.plot2.config.RangeSliderUtil;
 
 /**
  * Views a 3-dimensional array by collapsing it along one axis.
@@ -39,7 +40,7 @@ public class CollapseViewer extends JPanel {
     private long collOrigin;
     private long collDim;
     private JComboBox selecter;
-    private VRangeSlider rangeSlider;
+    private JSlider rangeSlider;
     private JLabel rangeLabel = new JLabel();
 
     /**
@@ -85,9 +86,9 @@ public class CollapseViewer extends JPanel {
         TreeviewLAF.configureControl( selecterBox );
 
         /* Configure a control for selecting collapse range. */
-        rangeSlider = new VRangeSlider( null, 0.0, 1.0 );
+        rangeSlider = RangeSliderUtil.createRangeSlider( 0, 10 );
         rangeSlider.setPreferredSize( new Dimension( 50, 38 ) );
-        rangeSlider.setDrawLabels( false );
+        rangeSlider.setPaintLabels( false );
         rangeSlider.addChangeListener( new ChangeListener() {
             public void stateChanged( ChangeEvent evt ) {
                 updateDisplay();
@@ -127,22 +128,27 @@ public class CollapseViewer extends JPanel {
         if ( ca != collAxis ) {
             collAxis = ca;
             collDim = -1; // force a redraw
-            double lo = origin[ collAxis ] - 0.5;
-            double hi = lo + dims[ collAxis ];
-            rangeSlider.setBounds( lo, hi );
-            rangeSlider.setValues( lo, hi );
+            int lo = (int) origin[ collAxis ];
+            int hi = (int) ( lo + dims[ collAxis ] );
+            rangeSlider.setMinimum( lo );
+            rangeSlider.setMaximum( hi );
+            RangeSliderUtil.setSliderRange( rangeSlider, lo, hi );
         }
 
         /* Get the values of the range slider, rounding and sanity checking. */
-        double[] range = rangeSlider.getMinMaxValues();
-        long co = Math.round( range[ 0 ] + 0.5 );
-        co = Math.max( co, origin[ collAxis ] );
-        co = Math.min( co, origin[ collAxis ] + dims[ collAxis ] - 1 );
-        long cd = Math.round( range[ 1 ] - range[ 0 ] );
-        cd = Math.max( cd, 1L );
-        cd = Math.min( cd, dims[ collAxis ] - ( co - origin[ collAxis ] ) );
-        rangeSlider.setValues( -0.5 + (double) co,
-                               -0.5 + (double) ( co + cd ) );
+        int[] range = RangeSliderUtil.getSliderRange( rangeSlider );
+        int rmin = range[ 0 ];
+        int rmax = range[ 1 ];
+        int co = rmin;
+        co = Math.max( co, (int) origin[ collAxis ] );
+        co = Math.min( co, (int) ( origin[ collAxis ] + dims[ collAxis ] - 1 ));
+        int cd = rmax - rmin;
+        cd = Math.max( cd, 1 );
+        cd = Math.min( cd, (int) ( dims[ collAxis ] -
+                                   ( co - origin[ collAxis ] ) ) );
+        if ( co != rmin && co + cd != rmax ) {
+            RangeSliderUtil.setSliderRange( rangeSlider, co, co + cd );
+        }
 
         /* If they have changed, redraw. */
         if ( co != collOrigin || cd != collDim ) {

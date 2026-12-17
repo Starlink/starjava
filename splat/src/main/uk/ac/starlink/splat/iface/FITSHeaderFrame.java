@@ -47,8 +47,6 @@ import uk.ac.starlink.splat.util.Utilities;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.util.gui.ErrorDialog;
 
-import jsky.util.gui.PrintableJTable;
-
 /**
  * Window for viewing the FITS cards of a spectrum. 
  *
@@ -68,7 +66,7 @@ public class FITSHeaderFrame
      * The {@link JTable} used to display the cards decomposed into keyword,
      * value and comment.
      */
-    private PrintableJTable table = null;
+    private JTable table = null;
 
     /**
      * {@link SpecData} instance to view.
@@ -126,7 +124,7 @@ public class FITSHeaderFrame
         add( splatName, BorderLayout.NORTH );
 
         //  Create the table.
-        table = new PrintableJTable();
+        table = new JTable();
 
         table.setAutoResizeMode( JTable.AUTO_RESIZE_OFF );
         table.setIntercellSpacing( new Dimension( 6, 3 ) );
@@ -232,7 +230,9 @@ public class FITSHeaderFrame
             pageSet = PrintUtilities.makePageSet( false );
         }
         try {
-            PrintUtilities.print( table, pageSet, bounds, "out.ps", false );
+            PrintUtilities.print( table.getPrintable( JTable.PrintMode.FIT_WIDTH,
+                                                     null, null ),
+                                  pageSet, bounds, "out.ps", false );
         }
         catch (SplatException e) {
             ErrorDialog.showError( this, e );

@@ -1,5 +1,7 @@
 package uk.ac.starlink.splat.data;
 
+import java.util.logging.Logger;
+
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
@@ -9,7 +11,6 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.util.SplatException;
 import uk.ac.starlink.util.DataSource;
 import uk.ac.starlink.votable.VODocument;
@@ -22,6 +23,9 @@ import uk.ac.starlink.votable.VOElementFactory;
  */
 
 public class VODMLReader  {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.data.VODMLReader" );
+
 
     static String dataProductType = "/VOTABLE/VODML/TEMPLATES/INSTANCE[@dmtype='ds:Dataset']/ATTRIBUTE[@dmrole='dataProductType']/LITERAL";
     static String timeFrameKind = "/VOTABLE/VODML/TEMPLATES/INSTANCE[@dmtype='stc2:Coords']/ATTRIBUTE[@dmrole='time']/INSTANCE[@dmtype='stc2:Coord']/ATTRIBUTE[@dmrole='frame']/INSTANCE[@dmtype='stc2:TimeFrame']/ATTRIBUTE[@dmrole='kind']/LITERAL";
@@ -53,7 +57,7 @@ public class VODMLReader  {
         try {
             return xPath.compile(dataProductType).evaluate(doc);
         } catch (XPathExpressionException e) {
-            Logger.warn(this, e.getMessage());
+            logger.warning( e.getMessage());
         }
         return "";
     }
@@ -61,7 +65,7 @@ public class VODMLReader  {
         try {
             return xPath.compile(timeFrameKind).evaluate(doc);
         } catch (XPathExpressionException e) {
-            Logger.warn(this, e.getMessage());
+            logger.warning( e.getMessage());
         }
         return "";
     }
@@ -69,7 +73,7 @@ public class VODMLReader  {
         try {
             return xPath.compile(expression).evaluate(doc);
         } catch (XPathExpressionException e) {
-            Logger.warn(this, e.getMessage());
+            logger.warning( e.getMessage());
         }
         return "";
     }

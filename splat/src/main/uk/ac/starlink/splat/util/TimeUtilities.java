@@ -1,8 +1,11 @@
 package uk.ac.starlink.splat.util;
 
-import jsky.util.Logger;
+import java.util.logging.Logger;
 
 public class TimeUtilities {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.util.TimeUtilities" );
+
 	
 	public static double MJD_Origin = 2400000.5;
 	public static double JD_Origin = 0.0;
@@ -34,17 +37,17 @@ public class TimeUtilities {
 		}
 		if (! "TOPOCENTER".equalsIgnoreCase(refpos)) {
 			message = " Reference Position "+refpos+" not supported by AST. Using TOPOCENTER";
-			Logger.warn( "TimeUtilities:",  message);
+			logger.warning( message);
 			refpos="TOPOCENTER";
 		} 
 		if ("GPS".equalsIgnoreCase(timescale)) { // GPS not supported by AST.
 			message = " Timescale "+timescale+" not supported by AST. Using TAI";
-			Logger.warn( "TimeUtilities:",  message);
+			logger.warning( message);
 			return "TAI";
 		}
 		if ("LOCAL".equalsIgnoreCase(timescale) ) { // local not supported by AST -->>> What to do? 
 			message+=" Timescale "+timescale+" not supported by AST. Using LT";
-			Logger.warn( "TimeUtilities:",  message);
+			logger.warning( message);
 			return "LT";
 		}
 		

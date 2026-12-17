@@ -15,8 +15,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 
-import jsky.coords.DMS;
-import jsky.coords.HMS;
+import uk.ac.starlink.splat.util.Sexagesimal;
 import uk.ac.starlink.table.DefaultValueInfo;
 import uk.ac.starlink.table.DescribedValue;
 import uk.ac.starlink.table.StarTable;
@@ -167,9 +166,8 @@ public class SSAQuery
     public void setPosition( String queryRA, String queryDec ) throws NumberFormatException
     {
         if ( queryRA != null ) {
-            HMS hms = new HMS( queryRA );
-            DMS dms = new DMS( queryDec );
-            setPosition( hms.getVal() * 15.0, dms.getVal() );
+            setPosition( Sexagesimal.parseHours( queryRA ) * 15.0,
+                         Sexagesimal.parseDegrees( queryDec ) );
         }
         else {
             //  Null values, may be using targetName.

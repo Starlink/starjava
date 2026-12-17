@@ -204,20 +204,11 @@
     <!-- AXIS -->
     <pathelement location="${star.jar.dir}/axis/axis.jar"/>
 
-    <!-- JSky -->
-    <pathelement location="${star.jar.dir}/jsky/jsky.jar"/>
-
-    <!-- JAIUtil -->
-    <pathelement location="${star.jar.dir}/jaiutil/jaiutil.jar"/>
-
     <!-- TOPCAT -->
     <pathelement location="${star.jar.dir}/topcat/topcat.jar"/>
 
     <!-- SPLAT -->
     <pathelement location="${star.jar.dir}/splat/splat.jar"/>
-
-    <!-- SoG -->
-    <pathelement location="${star.jar.dir}/sog/sog.jar"/>
 
   </extclasspath>
 
@@ -233,11 +224,8 @@ XXX delete
   <path id="installed.jarpath">
     <pathelement location="${star.jar.dir}/datanode/datanode.jar"/>
     <pathelement location="${star.jar.dir}/axis/axis.jar"/>
-    <pathelement location="${star.jar.dir}/jsky/jsky.jar"/>
-    <pathelement location="${star.jar.dir}/jaiutil/jaiutil.jar"/>
     <pathelement location="${star.jar.dir}/topcat/topcat.jar"/>
     <pathelement location="${star.jar.dir}/splat/splat.jar"/>
-    <pathelement location="${star.jar.dir}/sog/sog.jar"/>
   </path>
 -->
 
@@ -253,15 +241,9 @@ XXX delete
     <pathelement
       location="${star.build.dir}/axis/lib/axis/axis.jar"/>
     <pathelement
-      location="${star.build.dir}/jsky/lib/jsky/jsky.jar"/>
-    <pathelement
-      location="${star.build.dir}/jaiutil/lib/jaiutil/jaiutil.jar"/>
-    <pathelement
       location="${star.build.dir}/topcat/lib/topcat/topcat.jar"/>
     <pathelement
       location="${star.build.dir}/splat/lib/splat/splat.jar"/>
-    <pathelement
-      location="${star.build.dir}/sog/lib/sog/sog.jar"/>
 
   </extclasspath>
 
@@ -407,18 +389,6 @@ XXX delete
                classname="org.apache.axis.Message"/> 
     <fail message="No Axis available" unless="axis.present"/>
 
-    <!-- JSky -->
-    <available property="jsky.present"
-               classpathref="classpath"
-               classname="jsky.image.ImageProcessor"/>
-    <fail message="No JSky available" unless="jsky.present"/>
-
-    <!-- JAIUtil -->
-    <available property="jaiutil.present"
-               classpathref="classpath"
-               classname="uk.ac.starlink.jaiutil.SimpleRenderedImage"/>
-    <fail message="No JAIUtil available" unless="jaiutil.present"/>
-
     <!-- TOPCAT -->
     <available property="topcat.present"
                classpathref="classpath"
@@ -430,12 +400,6 @@ XXX delete
                classpathref="classpath"
                classname="uk.ac.starlink.splat/data/SpecData"/>
     <fail message="No Splat available" unless="splat.present"/>
-
-    <!-- Need SoG -->
-    <available property="sog.present"
-               classpathref="classpath"
-               classname="uk.ac.starlink.sog/SOG"/>
-    <fail message="No SOG available" unless="sog.present"/>
 
   </target>
 
@@ -679,7 +643,6 @@ XXX delete
       <arg value="-x"/><arg value="junit.jar"/>
       <arg value="-x"/><arg value="log4j.jar"/>
       <arg value="-x"/><arg value="log4j-core.jar"/>
-      <arg value="-x"/><arg value="jsky/jel.jar"/>
       <arg value="-x"/><arg value="diva/acme.jar"/>
       <arg value="-x"/><arg value="splat.jar"/>
       <arg value="-x"/><arg value="gsi-classes.jar"/>
@@ -731,7 +694,6 @@ XXX delete
           !   dependencies -->
          <extension name="TOPCAT-PARTS" href="topcat-parts.jnlp"/>
          <extension name="SPLAT-PARTS" href="splat-parts.jnlp"/>
-         <extension name="SOG-PARTS" href="sog-parts.jnlp"/>
        </resources>
 
        <!-- This an an application JNLP file. -->

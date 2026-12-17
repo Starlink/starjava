@@ -78,7 +78,6 @@ public class IconFactory {
     public static final short MYSPACE = 143;
     public static final short HIERARCH = 144;
     public static final short SPLAT = 200;
-    public static final short SOG = 201;
     public static final short TOPCAT = 202;
     public static final short HANDLE_EXPAND = 301;
     public static final short HANDLE_COLLAPSE = 302;
@@ -193,7 +192,6 @@ public class IconFactory {
             case MYSPACE:        iname = "AGlogo.gif";               break;
             case HIERARCH:       iname = "browse.gif";               break;
             case SPLAT:          iname = "multidisplay.gif";         break;
-            case SOG:            iname = "sogimage.gif";             break;
             case TOPCAT:         iname = "TopCat2.gif";              break;
             case HANDLE_EXPAND:  iname = "Tree.expandedIcon";        break;
             case HANDLE_COLLAPSE:iname = "Tree.collapsedIcon";       break;
