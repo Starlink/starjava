@@ -5640,6 +5640,9 @@ to security, so it may be possible for clients to read and write files
 and expend significant system resources by making certain requests to the
 server.  Anyone exposing this service directly to external
 clients should bear this in mind.
+Table and other locations given to the server are never interpreted
+as shell commands (the "<code>&lt;syscmd</code>" and
+"<code>syscmd|</code>" forms).
 </p>
 
 </subsect>
