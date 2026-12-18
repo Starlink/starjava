@@ -138,8 +138,9 @@ public class FormServlet extends HttpServlet {
             out.println( "<h3>Known forms:</h3>" );
             out.println( "<ul>" );
             for ( String name : formWriterMap_.keySet() ) {
-                out.println( "<li><a href='" + baseUrl + "/" + name + "'>"
-                           + name + "</a></li>" );
+                out.println( "<li><a href='"
+                           + Html.escape( baseUrl + "/" + name ) + "'>"
+                           + Html.escape( name ) + "</a></li>" );
             }
             out.println( "</ul>" );
             out.println( "</body>" );
@@ -176,9 +177,10 @@ public class FormServlet extends HttpServlet {
             ServletOutputStream out = response.getOutputStream();
             String head = taskName + " form for table " + tableName;
             out.println( "<html>" );
-            out.println( "<head><title>" + head + "</title></head>" );
+            out.println( "<head><title>" + Html.escape( head )
+                       + "</title></head>" );
             out.println( "<body>" );
-            out.println( "<h2>" + head + "</h2>" );
+            out.println( "<h2>" + Html.escape( head ) + "</h2>" );
             fwriter.writeForm( out, table, tableName );
             out.println( "</body>" );
             out.println( "</html>" );
@@ -197,11 +199,13 @@ public class FormServlet extends HttpServlet {
     private final void writeSampleForm( String baseUrl, ServletOutputStream out,
                                         String taskName )
             throws IOException {
-        out.println( "<form action='" + baseUrl + "/" + taskName + "'"
+        out.println( "<form action='"
+                   + Html.escape( baseUrl + "/" + taskName ) + "'"
                    + " method='GET'>" );
         out.println( "Table: " );
         out.println( "<input type='text' name='table'/>" );
-        out.println( "<input type='submit' value='" + taskName + " form'/>" );
+        out.println( "<input type='submit' value='"
+                   + Html.escape( taskName ) + " form'/>" );
         out.println( "</form>" );
     }
 
@@ -239,10 +243,11 @@ public class FormServlet extends HttpServlet {
         public void writeForm( ServletOutputStream out, StarTable table,
                                String tableName )
                 throws IOException {
-            out.println( "<form action='" + taskBase_ + "/" + taskName_ + "'"
+            out.println( "<form action='"
+                       + Html.escape( taskBase_ + "/" + taskName_ ) + "'"
                        + " method='GET'" + ">" );  // could use POST
             out.println( "<input type='hidden' name='in'"
-                       + " value='" + tableName + "'/>" );
+                       + " value='" + Html.escape( tableName ) + "'/>" );
             writeControls( out, table );
             out.println( "<br />" );
             out.println( "<input type='submit' value='Plot'/>" );
@@ -272,22 +277,25 @@ public class FormServlet extends HttpServlet {
         protected void writeColumnControl( ServletOutputStream out, String name,
                                            StarTable table, Class<?> clazz )
                 throws IOException {
-            out.println( "<dt><b>" + name + ":</b> <i>(required)</i></dt>" );
+            out.println( "<dt><b>" + Html.escape( name )
+                       + ":</b> <i>(required)</i></dt>" );
             out.println( "<dd>" );
             ColumnInfo[] infos = Tables.getColumnInfos( table );
             out.println( "Select column " );
-            out.println( "<select name='" + name + "'"
-                       + " id='" + name + "'" + ">" );
+            out.println( "<select name='" + Html.escape( name ) + "'"
+                       + " id='" + Html.escape( name ) + "'" + ">" );
             out.println( "<option></option>" );
             for ( int ic = 0; ic < infos.length; ic++ ) {
                 ColumnInfo info = infos[ ic ];
                 if ( clazz.isAssignableFrom( info.getContentClass() ) ) {
-                    out.println( "<option>" + info.getName() + "</option>" );
+                    out.println( "<option>" + Html.escape( info.getName() )
+                               + "</option>" );
                 }
             }
             out.println( "</select>" );
             out.println( " or enter expression " );
-            out.println( "<input type='text' name='" + name + "'" + ">" );
+            out.println( "<input type='text' name='" + Html.escape( name )
+                       + "'" + ">" );
             out.println( "</dd>" );
         }
 
@@ -302,11 +310,12 @@ public class FormServlet extends HttpServlet {
                                          Parameter<?> param )
                 throws IOException {
             String dflt = param.getStringDefault();
-            out.println( "<dt><b>" + name + ":</b></dt>" );
+            out.println( "<dt><b>" + Html.escape( name ) + ":</b></dt>" );
             out.println( "<dd>" );
-            out.print( "<input type='text' name='" + name + "'" );
+            out.print( "<input type='text' name='" + Html.escape( name )
+                     + "'" );
             if ( dflt != null && dflt.length() > 0 ) {
-                out.print( " value='" + dflt + "'" );
+                out.print( " value='" + Html.escape( dflt ) + "'" );
             }
             out.println( "/>" );
             out.println( "</dd>" );
@@ -323,16 +332,17 @@ public class FormServlet extends HttpServlet {
                                            ChoiceParameter<?> param )
                 throws IOException {
             String dflt = param.getStringDefault();
-            out.println( "<dt><b>" + name + ":</b></dt>" );
+            out.println( "<dt><b>" + Html.escape( name ) + ":</b></dt>" );
             out.println( "<dd>" );
-            out.print( "<select name='" + name + "'" );
+            out.print( "<select name='" + Html.escape( name ) + "'" );
             if ( dflt != null && dflt.length() > 0 ) {
-                out.print( " value='" + dflt + "'" );
+                out.print( " value='" + Html.escape( dflt ) + "'" );
             }
             out.println( "/>" );
             String[] options = param.getOptionNames();
             for ( int io = 0; io < options.length; io++ ) {
-                out.println( "<option>" + options[ io ] + "</option>" );
+                out.println( "<option>" + Html.escape( options[ io ] )
+                           + "</option>" );
             }
             out.println( "</select>" );
             out.println( "</dd>" );
@@ -348,10 +358,10 @@ public class FormServlet extends HttpServlet {
         protected void writeBooleanControl( ServletOutputStream out,
                                             String name, Parameter<?> param )
                 throws IOException {
-            out.println( "<dt><b>" + name + ":</b></dt>" );
+            out.println( "<dt><b>" + Html.escape( name ) + ":</b></dt>" );
             out.println( "<dd>" );
             out.print( "<input type='checkbox' value='true'"
-                     + " name='" + name + "'" );
+                     + " name='" + Html.escape( name ) + "'" );
             if ( "true".equalsIgnoreCase( param.getStringDefault() ) ) {
                 out.print( " checked='checked'" );
             }

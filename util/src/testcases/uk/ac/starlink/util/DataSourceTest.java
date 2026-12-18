@@ -3,6 +3,7 @@ package uk.ac.starlink.util;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -117,6 +118,47 @@ public class DataSourceTest extends TestCase {
         assertEquals( "Object.class", rSrc.getName() );
         assertTrue( rSrc.getURL().toString()
                         .endsWith( "/java/lang/Object.class" ) );
+    }
+
+    public void testSystemCommands() throws IOException {
+        if ( ! new File( "/bin/sh" ).canExecute() ) {
+            return;
+        }
+        String[] locs = { "echo hello|", "<echo hello" };
+        assertTrue( DataSource.isSystemCommandsEnabled() );
+        try {
+            for ( String loc : locs ) {
+                DataSource src = DataSource.makeDataSource( loc, true );
+                assertTrue( src instanceof ProcessDataSource );
+                assertEquals( "hello\n",
+                              new String( fillBuffer1( src.getInputStream() ),
+                                          "UTF-8" ) );
+                assertEquals( "hello\n",
+                              new String( fillBuffer1( DataSource
+                                                      .getInputStream( loc,
+                                                                       true ) ),
+                                          "UTF-8" ) );
+            }
+            DataSource.setSystemCommandsEnabled( false );
+            assertFalse( DataSource.isSystemCommandsEnabled() );
+            for ( String loc : locs ) {
+                try {
+                    DataSource.makeDataSource( loc, true );
+                    fail( "Command location accepted: " + loc );
+                }
+                catch ( FileNotFoundException e ) {
+                }
+                try {
+                    DataSource.getInputStream( loc, true ).close();
+                    fail( "Command location accepted: " + loc );
+                }
+                catch ( FileNotFoundException e ) {
+                }
+            }
+        }
+        finally {
+            DataSource.setSystemCommandsEnabled( true );
+        }
     }
 
     private static byte[] fillBuffer1( InputStream istrm ) throws IOException {

@@ -19,6 +19,7 @@ import uk.ac.starlink.ttools.plot2.data.PersistentDataStoreFactory;
 import uk.ac.starlink.ttools.plot2.data.TupleRunner;
 import uk.ac.starlink.ttools.task.TableFactoryParameter;
 import uk.ac.starlink.ttools.task.TableLocator;
+import uk.ac.starlink.util.DataSource;
 import uk.ac.starlink.util.FileDataSource;
 import uk.ac.starlink.util.SplitPolicy;
 import uk.ac.starlink.util.URLDataSource;
@@ -105,11 +106,17 @@ public class StiltsContext {
     /** 
      * Constructor.
      *
+     * <p>Since the servlets take table and other locations from
+     * HTTP clients, constructing an instance disables the interpretation
+     * of location strings as shell commands throughout this JVM
+     * (see {@link DataSource#setSystemCommandsEnabled}).
+     *
      * @param  context  servlet context which provides the information for
      *                  this object
      */
     public StiltsContext( ServletContext context ) {
         context_ = context;
+        DataSource.setSystemCommandsEnabled( false );
     }
 
     /**

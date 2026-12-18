@@ -26,6 +26,7 @@ import uk.ac.starlink.task.ChoiceParameter;
 import uk.ac.starlink.task.Environment;
 import uk.ac.starlink.task.Executable;
 import uk.ac.starlink.task.ExecutionException;
+import uk.ac.starlink.task.OutputLocationParameter;
 import uk.ac.starlink.task.Parameter;
 import uk.ac.starlink.task.StringParameter;
 import uk.ac.starlink.task.Task;
@@ -81,7 +82,7 @@ public class VotCopy implements Task {
             "</p>",
         } );
 
-        outParam_ = new StringParameter( "out" );
+        outParam_ = new LocationParameter( "out" );
         outParam_.setPosition( 2 );
         outParam_.setPrompt( "Output votable" );
         outParam_.setUsage( "<location>" );
@@ -177,7 +178,7 @@ public class VotCopy implements Task {
         } );
         nomagicParam_.setBooleanDefault( true );
 
-        baseParam_ = new StringParameter( "base" );
+        baseParam_ = new LocationParameter( "base" );
         baseParam_.setUsage( "<location>" );
         baseParam_.setPrompt( "Base location for FITS/BINARY href data" );
         baseParam_.setNullPermitted( true );
@@ -500,4 +501,19 @@ public class VotCopy implements Task {
         }
     }
 
+    /**
+     * String parameter whose value names a location written by this task.
+     */
+    private static class LocationParameter extends StringParameter
+                                           implements OutputLocationParameter {
+
+        /**
+         * Constructor.
+         *
+         * @param  name  parameter name
+         */
+        LocationParameter( String name ) {
+            super( name );
+        }
+    }
 }

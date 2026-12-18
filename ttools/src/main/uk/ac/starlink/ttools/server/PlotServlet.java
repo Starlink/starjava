@@ -8,6 +8,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintStream;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -201,6 +203,19 @@ public class PlotServlet extends HttpServlet {
                 String requestUrl = request.getRequestURL().toString();
                 int islash = requestUrl.lastIndexOf( '/' );
                 String baseUrl = requestUrl.substring( 0, islash );
+
+                /* The base URL goes into quoted strings in the resource
+                 * file, so it must not contain quote or other special
+                 * characters, which a valid URI never does; in HTML,
+                 * characters such as "&" are escaped as well. */
+                if ( ! isAbsoluteUri( baseUrl ) ) {
+                    rIn.close();
+                    replyPlain( response, 400, "Bad request URL" );
+                    return;
+                }
+                String substUrl = ".html".equals( extension )
+                                ? Html.escape( baseUrl )
+                                : baseUrl;
                 BufferedReader rdr =
                     new BufferedReader( new InputStreamReader( rIn, UTF8 ) );
                 BufferedWriter writer =
@@ -208,7 +223,7 @@ public class PlotServlet extends HttpServlet {
                         new OutputStreamWriter( response.getOutputStream(),
                                                 UTF8 ) );
                 for ( String line = null; ( line = rdr.readLine() ) != null; ) {
-                    writer.write( line.replaceAll( BASEURL_SUBST, baseUrl ) );
+                    writer.write( line.replace( BASEURL_SUBST, substUrl ) );
                     writer.newLine();
                 }
                 writer.flush();
@@ -362,6 +377,21 @@ public class PlotServlet extends HttpServlet {
     }
 
     /**
+     * Indicates whether a string is a syntactically valid absolute URI.
+     *
+     * @param  txt  string to test
+     * @return   true iff txt parses as an absolute URI
+     */
+    private static boolean isAbsoluteUri( String txt ) {
+        try {
+            return new URI( txt ).isAbsolute();
+        }
+        catch ( URISyntaxException e ) {
+            return false;
+        }
+    }
+
+    /**
      * Utility method to return a plain text HTTP response.
      *
      * @param  response  destination object
@@ -446,7 +476,8 @@ public class PlotServlet extends HttpServlet {
             "For documentation, please see below.",
             "</p>",
             "<h2>Plot Server Documentation</h2>",
-            getHtmlDocumentation( hostPart, prefix ),
+            getHtmlDocumentation( Html.escape( hostPart ),
+                                  Html.escape( prefix ) ),
             "</body>",
             "</html>",
         "" );
@@ -455,6 +486,10 @@ public class PlotServlet extends HttpServlet {
     /**
      * Returns service syntax and semantics documentation in HTML format.
      *
+     * @param  hostPart  scheme and authority part of the service URL,
+     *                   already escaped for HTML
+     * @param  prefix   path prefix of the service URL,
+     *                  already escaped for HTML
      * @return   HTML string
      */
     private String getHtmlDocumentation( String hostPart, String prefix ) {
