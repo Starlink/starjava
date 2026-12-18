@@ -72,7 +72,7 @@ public class Driver {
             cmdName = "treeview";
         }
 
-        /* Check requisites.  We may be able to proceed without JNIAST
+        /* Check requisites.  We may be able to proceed without AST
          * and JNIHDS, but we should warn up front that their absence
          * is likely to lead to problems. */
         boolean hasAST = NodeUtil.hasAST();

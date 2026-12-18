@@ -120,7 +120,7 @@ public class ASTJ
     //  ====================
 
     /**
-     * Check if JNIAST is available.
+     * Check if AST is available.
      */
     public static boolean isAvailable()
     {
