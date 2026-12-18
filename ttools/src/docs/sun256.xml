@@ -5331,6 +5331,9 @@ At present the following servlets are provided:
     information about the base URL.
     Some configuration of available functions and data access
     is offered by the command line parameters.
+    By default the server accepts connections only from the local
+    machine; to serve other machines, set its
+    <code>host</code> parameter, for instance to <code>0.0.0.0</code>.
     This command is a thin wrapper around the Jetty servlet engine
     which is included in the STILTS distribution.
     </p></dd>
