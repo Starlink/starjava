@@ -195,11 +195,11 @@ public class StarPopupTable extends  BasicStarPopupTable  {
 			   try { 
 				   if (ci.getUtype().toLowerCase().endsWith("curation.publisherdid") ) {
 					   pubdidcol=i;
-					   Logger.info(this, "pubdidcol1 "+i);
+					   logger.info( "pubdidcol1 "+i);
 				   }
 				   if (ci.getUtype().toLowerCase().endsWith("access.format") ) {
 					   formatcol=i;
-					   Logger.info(this, "formatcol1 "+i);
+					   logger.info( "formatcol1 "+i);
 				   }
 			   } catch( Exception e) {}
 			   // Obscore
@@ -207,11 +207,11 @@ public class StarPopupTable extends  BasicStarPopupTable  {
 				   
 				   if (ci.getName().endsWith("obs_publisher_did") ) {
 					   pubdidcol=i;
-					   Logger.info(this, "pubdidcol2 "+i);
+					   logger.info( "pubdidcol2 "+i);
 				   }
 				   if (ci.getName().endsWith("access_format") ) {
 					   formatcol=i;
-					   Logger.info(this, "formatcol2 "+i);
+					   logger.info( "formatcol2 "+i);
 				   }
 			   } catch( Exception e){}
 		   }

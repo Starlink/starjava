@@ -189,7 +189,7 @@ public abstract class AbstractServerList<T extends SSAPRegResource> {
         serverList.put( shortname, (T) server );
         int size2=serverList.size();
         if (size1==size2)
-        	Logger.info(this, "not put"+shortname );
+        	logger.info( "not put"+shortname );
         
         if ( save ) {
             try {
