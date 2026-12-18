@@ -56,8 +56,9 @@ jobs:
 
       # The parquet package downloads its dependency jars from Maven
       # Central into parquet/src/cache, and downloads only those it does
-      # not find there; the JAXB step below does the same in its own
-      # directory.  Keeping both directories between runs saves most
+      # not find there; the ttools package does the same for Jython in
+      # ttools/src/downloads, and the JAXB step below in its own
+      # directory.  Keeping these directories between runs saves most
       # builds from depending on Maven Central.  The key includes the
       # Java version since only the Java 21 job has the JAXB jars.
       - name: Restore downloaded jars
@@ -66,8 +67,9 @@ jobs:
         with:
           path: |
             parquet/src/cache
+            ttools/src/downloads
             ${{ runner.temp }}/jaxb
-          key: downloads-java${{ matrix.java }}-${{ hashFiles('parquet/build.xml', '.github/workflows/build.yml') }}
+          key: downloads-java${{ matrix.java }}-${{ hashFiles('parquet/build.xml', 'ttools/build.xml', '.github/workflows/build.yml') }}
 
       - name: Put the JAXB and javax.activation API jars on CLASSPATH
         if: matrix.java != '8'
@@ -96,8 +98,9 @@ jobs:
         with:
           path: |
             parquet/src/cache
+            ttools/src/downloads
             ${{ runner.temp }}/jaxb
-          key: downloads-java${{ matrix.java }}-${{ hashFiles('parquet/build.xml', '.github/workflows/build.yml') }}
+          key: downloads-java${{ matrix.java }}-${{ hashFiles('parquet/build.xml', 'ttools/build.xml', '.github/workflows/build.yml') }}
 
       - name: Check that SPLAT, Treeview and FROG were built
         run: |
