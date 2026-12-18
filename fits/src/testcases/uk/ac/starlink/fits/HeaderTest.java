@@ -65,6 +65,18 @@ public class HeaderTest extends TestCase {
                      CardType.STRING ) );
     }
 
+    public void testQuotedSpaces() {
+        assertCardEquals( "OBJECT", "  a  b", null,
+                          parseAs( "OBJECT  = '  a  b    '",
+                                   CardType.STRING ) );
+        assertCardEquals( "OBJECT", "", null,
+                          parseAs( "OBJECT  = '        '",
+                                   CardType.STRING ) );
+        assertCardEquals( "OBJECT", "it's", "note",
+                          parseAs( "OBJECT  = 'it''s  ' / note",
+                                   CardType.STRING ) );
+    }
+
     public void testTxt() {
         assertEquals( "ABCD", ltxt( 4 ) );
         assertEquals( 80, TXT80.length() );

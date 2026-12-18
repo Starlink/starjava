@@ -237,10 +237,11 @@ public class CardType<T> {
         if ( txt.indexOf( '\'' ) >= 0 ) {
             txt = txt.replace( "''", "'" );
         }
-        if ( txt.endsWith( " " ) ) {
-            txt = txt.replaceAll( " +$", "" );
+        int end = txt.length();
+        while ( end > 0 && txt.charAt( end - 1 ) == ' ' ) {
+            end--;
         }
-        return txt;
+        return txt.substring( 0, end );
     }
 
     /**
