@@ -22,6 +22,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Logger;
 
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultComboBoxModel;
@@ -33,7 +34,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 
-import jsky.util.Logger;
 import uk.ac.starlink.splat.vo.LineBrowser;
 import uk.ac.starlink.splat.vo.LinesQueryPanel;
 import uk.ac.starlink.splat.vo.MetadataInputParameter;
@@ -51,6 +51,8 @@ import uk.ac.starlink.votable.VOTableBuilder;
 
 @SuppressWarnings("serial")
 public class AutoFillCombo  extends JPanel implements ActionListener, DocumentListener {
+    private static Logger logger =
+        Logger.getLogger( "uk.ac.starlink.splat.iface.AutoFillCombo" );
 
 	JTextField textf;
 	JComboBox<String> matchesBox;
@@ -156,12 +158,12 @@ public class AutoFillCombo  extends JPanel implements ActionListener, DocumentLi
 			try {
 				String spcs = textf.getText();
 				if (! (spcs == null) && ! spcs.isEmpty())
-					Logger.info (this, spcs);
+					logger.info( spcs );
 					SpeciesItem chosen = (SpeciesItem) speciesInChiKey.get(spcs);
 					String inchik = chosen.getInchikey();
 					return (speciesInChiKey.get( spcs ).getInchikey() );
 			} catch ( Exception e) {
-				//Logger.info( this, "no inchiHey found");
+				//logger.info( "no inchiHey found");
 				return "";
 			}
 		} else {
@@ -436,7 +438,7 @@ public class AutoFillCombo  extends JPanel implements ActionListener, DocumentLi
 	@Override
 	public void actionPerformed(ActionEvent e) {
 		
-		Logger.info( this,"changeselection");
+		logger.info( "changeselection");
 
 		if (e.getSource() == matchesBox) {
 			try {
