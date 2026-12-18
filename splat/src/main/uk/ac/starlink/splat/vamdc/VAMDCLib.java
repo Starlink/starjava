@@ -7,20 +7,15 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
-import java.util.Set;
 
 //import javax.xml.bind.JAXBException;
 
-import org.vamdc.dictionary.Restrictable;
 import org.vamdc.registry.client.Registry;
 import org.vamdc.registry.client.RegistryFactory;
 
 
-import edu.oswego.cs.dl.util.concurrent.BoundedPriorityQueue;
 import net.ivoa.xml.voresource.v1.Contact;
-import net.ivoa.xml.voresource.v1.Content;
 import net.ivoa.xml.voresource.v1.Resource;
-//import shaded.parquet.it.unimi.dsi.fastutil.doubles.AbstractDouble2IntFunction;
 import uk.ac.starlink.splat.data.ssldm.PhysicalQuantity;
 import uk.ac.starlink.splat.data.ssldm.SpectralLine;
 import uk.ac.starlink.splat.vo.SSAPRegResource;
