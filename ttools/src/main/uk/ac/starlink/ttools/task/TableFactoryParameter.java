@@ -73,6 +73,9 @@ public class TableFactoryParameter extends Parameter<StarTableFactory> {
                  "If a given name is identical to the path-less filename",
                  "in one of the <code>&lt;dir&gt;</code> directories,",
                  "that file is used as the referenced table.",
+                 "Names that contain directory components",
+                 "(for instance \"<code>../</code>\" or an absolute path)",
+                 "are not looked up in the directories.",
                  "File type information is ignored in this case, so the files",
                  "must be one of the types which STILTS can autodetect,",
                  "currently FITS or VOTable (FITS is more efficient).",
@@ -202,6 +205,9 @@ public class TableFactoryParameter extends Parameter<StarTableFactory> {
 
     /**
      * TableLocator implementation which looks in a number of given directories.
+     * Only plain file names are looked up, so that clients cannot use
+     * absolute paths or parent directory references to read files
+     * outside those directories.
      */
     private static class DirLocator implements TableLocator {
         private final File[] dirs_;
@@ -230,9 +236,10 @@ public class TableFactoryParameter extends Parameter<StarTableFactory> {
             if ( table != null ) {
                 return table;
             }
-            for ( int id = 0; id < dirs_.length; id++ ) {
+            for ( int id = 0; id < dirs_.length &&
+                               isPlainFileName( location ); id++ ) {
                 File file = new File( dirs_[ id ], location );
-                if ( file.exists() ) {
+                if ( file.isFile() ) {
                     StarTable tbl =
                         tfact_.makeStarTable( new FileDataSource( file ) );
                     tableMap_.put( location, tbl );
@@ -243,6 +250,23 @@ public class TableFactoryParameter extends Parameter<StarTableFactory> {
                 return tfact_.makeStarTable( location );
             }
             throw new FileNotFoundException( "No known table " + location );
+        }
+
+        /**
+         * Indicates whether a name refers to a file directly inside
+         * a directory, with no directory components,
+         * so that it cannot name a file outside that directory.
+         *
+         * @param  name  table location
+         * @return  true iff name is a plain file name
+         */
+        static boolean isPlainFileName( String name ) {
+            return name.length() > 0
+                && ! name.equals( "." )
+                && ! name.equals( ".." )
+                && name.indexOf( '/' ) < 0
+                && name.indexOf( File.separatorChar ) < 0
+                && new File( name ).getName().equals( name );
         }
     }
 }
