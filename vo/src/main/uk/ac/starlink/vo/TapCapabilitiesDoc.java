@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -23,6 +22,7 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 import uk.ac.starlink.auth.AuthManager;
 import uk.ac.starlink.util.DOMUtils;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -120,7 +120,7 @@ public class TapCapabilitiesDoc {
         /* Parse the XML document to a DOM. */
         Element capsEl;
         try {
-            capsEl = DocumentBuilderFactory.newInstance()
+            capsEl = SafeXml.createDocumentBuilderFactory()
                     .newDocumentBuilder()
                     .parse( in )
                     .getDocumentElement();

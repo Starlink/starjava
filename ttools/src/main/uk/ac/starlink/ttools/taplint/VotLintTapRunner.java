@@ -33,6 +33,7 @@ import uk.ac.starlink.ttools.votlint.VotLinter;
 import uk.ac.starlink.util.Compression;
 import uk.ac.starlink.util.ContentCoding;
 import uk.ac.starlink.util.DOMUtils;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.StarEntityResolver;
 import uk.ac.starlink.util.URLUtils;
 import uk.ac.starlink.vo.TapQuery;
@@ -511,7 +512,7 @@ public abstract class VotLintTapRunner extends TapRunner {
         /* Create an XMLReader. */
         final XMLReader parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setValidating( false );
             spfact.setNamespaceAware( true );
             parser = spfact.newSAXParser().getXMLReader();

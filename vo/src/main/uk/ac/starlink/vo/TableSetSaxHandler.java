@@ -25,6 +25,7 @@ import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 import uk.ac.starlink.auth.AuthManager;
 import uk.ac.starlink.util.ContentCoding;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -389,7 +390,7 @@ public class TableSetSaxHandler extends DefaultHandler {
     public static TableSetSaxHandler populateHandler( URL url,
                                                       ContentCoding coding )
             throws IOException, SAXException {
-        SAXParserFactory spfact = SAXParserFactory.newInstance();
+        SAXParserFactory spfact = SafeXml.createSAXParserFactory();
         SAXParser parser;
         try {
             spfact.setNamespaceAware( false );

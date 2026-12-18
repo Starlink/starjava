@@ -15,6 +15,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 import uk.ac.starlink.auth.AuthManager;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -114,6 +115,7 @@ public class XsdValidation {
         TopElementHandler topelHandler = new TopElementHandler();
         try {
             val.validate( new SAXSource(
+                              SafeXml.createXMLReader(),
                               new InputSource(
                                   new BufferedInputStream( docStream ) ) ),
                           new SAXResult( topelHandler ) );
