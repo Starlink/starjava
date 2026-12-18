@@ -1,6 +1,7 @@
 package uk.ac.starlink.ttools.task;
 
 import uk.ac.starlink.task.Environment;
+import uk.ac.starlink.task.OutputLocationParameter;
 import uk.ac.starlink.task.Parameter;
 import uk.ac.starlink.task.TaskException;
 import uk.ac.starlink.ttools.TableConsumer;
@@ -10,7 +11,8 @@ import uk.ac.starlink.ttools.mode.CopyMode;
  * Parameter to hold an output table.
  */
 public class OutputTableParameter extends Parameter<TableConsumer>
-                                  implements TableConsumerParameter {
+                                  implements TableConsumerParameter,
+                                             OutputLocationParameter {
 
     private final OutputFormatParameter formatParam_;
 
