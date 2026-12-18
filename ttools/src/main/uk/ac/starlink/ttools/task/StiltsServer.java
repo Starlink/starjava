@@ -46,6 +46,7 @@ import uk.ac.starlink.util.ObjectFactory;
  */
 public class StiltsServer implements Task {
 
+    private final StringParameter hostParam_;
     private final IntegerParameter portParam_;
     private final StringParameter baseParam_;
     private final StringParameter tasksParam_;
@@ -55,6 +56,22 @@ public class StiltsServer implements Task {
      * Constructor.
      */
     public StiltsServer() {
+        hostParam_ = new StringParameter( "host" );
+        hostParam_.setPrompt( "Server listening address" );
+        hostParam_.setUsage( "<hostname>" );
+        hostParam_.setStringDefault( "localhost" );
+        hostParam_.setDescription( new String[] {
+            "<p>Host name or IP address of the network interface",
+            "on which the server listens.",
+            "The default, <code>localhost</code>, accepts connections",
+            "only from the same machine.",
+            "Use <code>0.0.0.0</code> to listen on all interfaces,",
+            "but note that the server has no access control,",
+            "so any client that can reach it can read files on the server",
+            "and make requests from it.",
+            "</p>",
+        } );
+
         portParam_ = new IntegerParameter( "port" );
         portParam_.setPrompt( "Server port" );
         portParam_.setDescription( new String[] {
@@ -123,6 +140,7 @@ public class StiltsServer implements Task {
 
     public Parameter<?>[] getParameters() {
         return new Parameter<?>[] {
+            hostParam_,
             portParam_,
             baseParam_,
             tasksParam_,
@@ -131,6 +149,7 @@ public class StiltsServer implements Task {
     }
 
     public Executable createExecutable( Environment env ) throws TaskException {
+        final String host = hostParam_.stringValue( env );
         final int port = portParam_.intValue( env );
         String basePath = baseParam_.stringValue( env );
         final String base = basePath == null ? "" : basePath;
@@ -146,7 +165,7 @@ public class StiltsServer implements Task {
         return new Executable() {
             public void execute() throws IOException {
                 HttpServer server = new HttpServer();
-                server.addListener( new InetAddrPort( port ) );
+                server.addListener( new InetAddrPort( host, port ) );
                 HttpContext context = server.getContext( "/" );
                 ServletHandler handler = new ServletHandler();
                 context.addHandler( handler );
@@ -172,8 +191,13 @@ public class StiltsServer implements Task {
                 }
                 try {
                     server.start();
+                    boolean isWildcard =
+                        InetAddress.getByName( host ).isAnyLocalAddress();
                     String url = "http://"
-                               + SampUtils.getLocalhost()
+                               + ( isWildcard ? SampUtils.getLocalhost()
+                                              : host.indexOf( ':' ) >= 0
+                                                ? "[" + host + "]"
+                                                : host )
                                + ":" + port + base + "/";
                     out.println( "Server running at " + url );
                 }
