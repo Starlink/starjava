@@ -38,7 +38,7 @@ class TstStarTable extends StreamStarTable {
     private static final Pattern BLANK_REGEX =
         Pattern.compile( "^\\s*$" );
     private static final Pattern RULER_REGEX =
-        Pattern.compile( "^[\\t\\-]*-[\\t\\-]*$" );
+        Pattern.compile( "^\\t*-[\\t\\-]*$" );
     private static final Pattern PARAM_REGEX =
         Pattern.compile( "^(\\S+):\\s*(.*)" );
     private static final Pattern EOD_REGEX =
