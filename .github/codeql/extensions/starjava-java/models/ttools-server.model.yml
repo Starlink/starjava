@@ -1,0 +1,17 @@
+# Sanitizers in the STILTS server for the cross-site scripting query
+# (java/xss), whose barriers have kind html-injection.
+extensions:
+  # Html.escape returns its argument with the characters that are special
+  # in HTML text and attribute values escaped.
+  - addsTo:
+      pack: codeql/java-all
+      extensible: barrierModel
+    data:
+      - ["uk.ac.starlink.ttools.server", "Html", false, "escape", "(String)", "", "ReturnValue", "html-injection", "manual"]
+  # PlotServlet.isAbsoluteUri returns true only for a string that parses as
+  # an absolute URI, which cannot contain quotes, angle brackets or spaces.
+  - addsTo:
+      pack: codeql/java-all
+      extensible: barrierGuardModel
+    data:
+      - ["uk.ac.starlink.ttools.server", "PlotServlet", false, "isAbsoluteUri", "(String)", "", "Argument[0]", "true", "html-injection", "manual"]
