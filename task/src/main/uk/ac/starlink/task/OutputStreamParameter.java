@@ -13,7 +13,8 @@ import uk.ac.starlink.util.Destination;
  * @author   Mark Taylor
  * @since    9 May 2006
  */
-public class OutputStreamParameter extends Parameter<Destination> {
+public class OutputStreamParameter extends Parameter<Destination>
+                                   implements OutputLocationParameter {
 
     /**
      * Constructor.

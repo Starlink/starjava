@@ -5636,13 +5636,31 @@ http://localhost:2112/stilts/task/tcopy?in=/data/cat.fits&amp;ofmt=ecsv
 
 <p>Note that in the current form of this service
 no great attention has been paid
-to security, so it may be possible for clients to read and write files
+to security, so it may be possible for clients to read files
 and expend significant system resources by making certain requests to the
 server.  Anyone exposing this service directly to external
 clients should bear this in mind.
 Table and other locations given to the server are never interpreted
 as shell commands (the "<code>&lt;syscmd</code>" and
 "<code>syscmd|</code>" forms).
+By default clients can read any table file the server can read,
+and any URL the server can reach.
+To restrict this, run the <ref id="server">server</ref> command
+with a <code>tablefactory</code> parameter of the form
+<code>dirs:&lt;dir&gt;:&lt;dir&gt;...</code>;
+table names are then looked up only in the listed directories,
+though table scheme locations (those beginning with "<code>:</code>")
+are still accepted.
+Output is always written to the HTTP response:
+clients may not name output files or other output locations
+(only "<code>-</code>" is accepted),
+and may only select output modes that write to the response
+(for <code>omode</code>, one of
+<code>out</code>, <code>meta</code>, <code>stats</code>,
+<code>count</code>, <code>checksum</code> or <code>discard</code>
+for table output,
+and <code>out</code>, <code>cgi</code> or <code>discard</code>
+for graphics output).
 </p>
 
 </subsect>
