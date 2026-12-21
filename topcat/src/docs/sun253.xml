@@ -35511,6 +35511,8 @@ introduced since the last version:
     <li>Fix fencepost error when generating STILTS commands for
         the Activated subset.</li>
     <li>Fix HTTP redirection code to close a security hole.</li>
+    <li>XML parsing in VOTable reader and elsewhere now refuses 
+        to parse external entities (avoids XXE vulnerability).</li>
     </ul>
     </p></dd>
 
