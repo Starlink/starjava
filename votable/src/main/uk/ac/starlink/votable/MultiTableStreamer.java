@@ -20,6 +20,7 @@ import uk.ac.starlink.table.StoragePolicy;
 import uk.ac.starlink.table.TableFormatException;
 import uk.ac.starlink.table.TableSequence;
 import uk.ac.starlink.util.DataSource;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.StarEntityResolver;
 
 /**
@@ -200,7 +201,7 @@ class MultiTableStreamer extends SkeletonDOMBuilder implements TableHandler {
         /* Get a SAX parser. */
         final XMLReader parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setValidating( false );
             streamer.namespacing_.configureSAXParserFactory( spfact );
             parser = spfact.newSAXParser().getXMLReader();

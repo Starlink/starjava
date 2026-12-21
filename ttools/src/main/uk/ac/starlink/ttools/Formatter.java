@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
 import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.xml.sax.SAXException;
 import org.w3c.dom.Document;
@@ -16,6 +15,7 @@ import org.w3c.dom.DocumentType;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.Text;
+import uk.ac.starlink.util.SafeXml;
 
 /**
  * Assists in formatting text for output on the terminal.
@@ -34,7 +34,7 @@ public class Formatter {
      */
     public Formatter() {
         try {
-            db_ = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+            db_ = SafeXml.createDocumentBuilderFactory().newDocumentBuilder();
         }
         catch ( ParserConfigurationException e ) {
             throw new RuntimeException( e.getMessage(), e );

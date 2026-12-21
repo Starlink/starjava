@@ -21,6 +21,7 @@ import org.xml.sax.XMLReader;
 import org.xml.sax.ext.LexicalHandler;
 import org.xml.sax.helpers.DefaultHandler;
 import uk.ac.starlink.util.IOUtils;
+import uk.ac.starlink.util.SafeXml;
 
 /**
  * Attempts to check that a DOCTYPE declaration is present in an
@@ -139,7 +140,7 @@ public class DoctypeInterpolator {
         DeclarationChecker declCheck = new DeclarationChecker();
         XMLReader parser;
         try {
-            parser = SAXParserFactory.newInstance().newSAXParser()
+            parser = SafeXml.createSAXParserFactory().newSAXParser()
                                      .getXMLReader();
             parser.setContentHandler( declCheck );
             parser.setEntityResolver( declCheck );

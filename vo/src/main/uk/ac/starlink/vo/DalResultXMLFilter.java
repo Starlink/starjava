@@ -16,6 +16,7 @@ import org.xml.sax.XMLReader;
 import org.xml.sax.helpers.XMLFilterImpl;
 import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.util.DOMUtils;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.votable.Namespacing;
 import uk.ac.starlink.votable.TableElement;
 import uk.ac.starlink.votable.VOElement;
@@ -167,7 +168,7 @@ public class DalResultXMLFilter extends XMLFilterImpl {
             throws IOException {
         try {
             Namespacing namespacing = Namespacing.LAX;
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             namespacing.configureSAXParserFactory( spfact );
             XMLReader streamReader = spfact.newSAXParser().getXMLReader();
             XMLReader resultReader =

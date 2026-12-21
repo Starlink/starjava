@@ -27,6 +27,7 @@ import uk.ac.starlink.table.Tables;
 import uk.ac.starlink.table.ValueInfo;
 import uk.ac.starlink.util.CgiQuery;
 import uk.ac.starlink.util.DOMUtils;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -149,7 +150,7 @@ public class SchlegelCalculator
         public Spec( ResultType[] rtypes, Statistic[] stats ) {
             rtypes_ = rtypes;
             stats_ = stats;
-            dbf_ = DocumentBuilderFactory.newInstance();
+            dbf_ = SafeXml.createDocumentBuilderFactory();
         }
 
         public ValueInfo[] getResultInfos() {
