@@ -3,11 +3,16 @@ package uk.ac.starlink.ttools.func;
 import java.io.IOException;
 import java.net.URL;
 import java.util.BitSet;
+import java.util.Arrays;
 import java.util.logging.Level;
 import uk.ac.starlink.table.RowSequence;
 import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.table.StarTableFactory;
 import uk.ac.starlink.table.StoragePolicy;
+import uk.ac.starlink.table.Tables;
+import uk.ac.starlink.task.TaskException;
+import uk.ac.starlink.ttools.task.MapEnvironment;
+import uk.ac.starlink.ttools.task.TablePipe;
 import uk.ac.starlink.util.LogUtils;
 import uk.ac.starlink.util.TestCase;
 import uk.ac.starlink.util.URLDataSource;
@@ -58,10 +63,11 @@ public class XpTest extends TestCase {
                                         rpCoeffErrs, rpCoeffCorrs, 55 );
         assertArrayEquals( wavelengths, Gaia.XP_SAMPLED_WAVELENGTHS_DR3 );
         assertArrayEquals( xpCalc,
-                           Gaia.xpSampledFluxesDr3( bpCoeffs, rpCoeffs ) );
+                           Gaia.xpSampledFluxesDr3( bpCoeffs, -1,
+                                                    rpCoeffs, -1 ) );
         assertArrayEquals( xpErrCalc,
-                           Gaia.xpSampledErrorsDr3(bpCoeffErrs, bpCoeffCorrs,
-                                                   rpCoeffErrs, rpCoeffCorrs));
+                     Gaia.xpSampledErrorsDr3( bpCoeffErrs, bpCoeffCorrs, -1,
+                                              rpCoeffErrs, rpCoeffCorrs, -1 ) );
         int irow = 0;
         try ( RowSequence csseq = sampled.getRowSequence() ) {
             while ( csseq.next() ) {
@@ -132,10 +138,11 @@ public class XpTest extends TestCase {
                                         rpCoeffErrs, rpCoeffCorrs, 55 );
         assertArrayEquals( wavelengths, Gaia.XP_SAMPLED_WAVELENGTHS_DR4 );
         assertArrayEquals( xpCalc,
-                           Gaia.xpSampledFluxesDr4( bpCoeffs, rpCoeffs ) );
+                           Gaia.xpSampledFluxesDr4( bpCoeffs, -1,
+                                                    rpCoeffs, -1 ) );
         assertArrayEquals( xpErrCalc,
-                           Gaia.xpSampledErrorsDr4(bpCoeffErrs, bpCoeffCorrs,
-                                                   rpCoeffErrs, rpCoeffCorrs));
+                     Gaia.xpSampledErrorsDr4( bpCoeffErrs, bpCoeffCorrs, -1,
+                                              rpCoeffErrs, rpCoeffCorrs, -1 ) );
         int ng = wavelengths.length;
         assertEquals( ng, xpCalc.length );
         assertEquals( ng, xpErrCalc.length );
@@ -198,6 +205,75 @@ public class XpTest extends TestCase {
             assertTrue( inFlags.get( 2 ) );
             assertTrue( inFlags.get( 3 ) );
             assertFalse( inFlags.get( 0 ) );
+        }
+    }
+
+    public void testTruncated() throws IOException, TaskException {
+
+        // Tests that basis truncation in the XpSampled{Fluxes,Errors}Dr4
+        // gives the same results as the reference GaiaXPy implementation does.
+        // I've also checked this by eye to see that the results are
+        // significantly different than if the truncation is not applied.
+        StarTableFactory tfact = new StarTableFactory( false );
+        tfact.setStoragePolicy( StoragePolicy.PREFER_MEMORY );
+        Class<?> clazz = getClass();
+
+        // This file was created in GaiaXPy 3.0.0 with the command:
+        // calibrate("xp03.xml", truncation=True, input_correction=False,
+        //           with_correlation=False, release="dr4",
+        //           basis_type="basic", sampling=np.arange(336,1021,2))
+        StarTable gxpyIn =
+            tfact
+           .makeStarTable( new URLDataSource(
+                               clazz.getResource( "xp03_gaiaxpy.xml" ) ),
+                           "votable" );
+        MapEnvironment env1 =
+            new MapEnvironment()
+           .setValue( "in", gxpyIn )
+           .setValue( "cmd", "keepcols 'flux flux_error'" );
+        new TablePipe().createExecutable( env1 ).execute();
+        StarTable gxpyOut =
+            Tables.randomTable( env1.getOutputTable( "omode"  ) );
+
+        // This file was created by taking the first three rows of
+        // XpSummary_000_001_001.parquet, downloaded from
+        // https://cdn.gea.esac.esa.int/?prefix=
+        //    Gaia/gdr4/Spectroscopy/XpSummary/data/region=000/sector_001/
+        StarTable in =
+            tfact
+           .makeStarTable( new URLDataSource(
+                               clazz.getResource( "xp03.xml" ) ),
+                           "votable" );
+        MapEnvironment env2 =
+            new MapEnvironment()
+           .setValue( "in", in )
+           .setValue( "cmd",
+                "addcol trunc_fluxes "
+              + "xpSampledFluxesDr4(bp_coefficients,bp_n_relevant_bases,"
+              +                    "rp_coefficients,rp_n_relevant_bases);"
+              + "addcol trunc_errors "
+              + "xpSampledErrorsDr4(bp_coefficient_errors,"
+              +                    "bp_coefficient_correlations,"
+              +                    "bp_n_relevant_bases,"
+              +                    "rp_coefficient_errors,"
+              +                    "rp_coefficient_correlations,"
+              +                    "rp_n_relevant_bases);"
+              + "keepcols 'trunc_fluxes trunc_errors'" );
+        new TablePipe().createExecutable( env2 ).execute();
+        StarTable stiltsOut =
+            Tables.randomTable( env2.getOutputTable( "omode"  ) );
+
+        for ( int ir = 0; ir < 3; ir++ ) {
+            Object[] srow = stiltsOut.getRow( ir );
+            Object[] prow = gxpyOut.getRow( ir );
+            double[] sfluxes = ((double[]) srow[ 0 ]);
+            double[] pfluxes = ((double[]) prow[ 0 ]);
+            float[] serrors = ((float[]) srow[ 1 ]);
+            float[] perrors = ((float[]) prow[ 1 ]);
+            for ( int is = 0; is < 343; is++ ) {
+                assertEquals( 1.0, sfluxes[ is ] / pfluxes[ is ], 1e-7 );
+                assertEquals( 1.0f, serrors[ is ] / perrors[ is ], 1e-5 );
+            }
         }
     }
 

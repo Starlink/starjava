@@ -934,21 +934,26 @@ public class Gaia {
      * <a href="https://ui.adsabs.harvard.edu/abs/2023A%26A...674A...3M"
      *                                           >2023A&amp;A...674A...3M</a>.
      *
-     * @example <code>xpSampledFluxesDr3(bp_coefficients,
-     *                                   rp_coefficients)</code>
+     * @example <code>xpSampledFluxesDr3(bp_coefficients, bp_n_relevant_bases,
+     *                                   rp_coefficients, rp_n_relevant_bases)
+     *          </code>
      *
      * @param  bpCoeffs  55-element array of continuous BP spectral
      *                   coefficients, available from Gaia archive DataLink
      *                   files as <code>bp_coefficients</code>
+     * @param  bpNbase   number of elements of <code>bpCoeffs</code> to use,
+     *                   or -1 for all (55)
      * @param  rpCoeffs  55-element array of continuous RP spectral
      *                   coefficients, available from Gaia archive DataLink
      *                   files as <code>rp_coefficients</code>
+     * @param  rpNbase   number of elements of <code>rpCoeffs</code> to use,
+     *                   or -1 for all (55)
      * @return  343-element sampled flux array (W.m**-2.nm**-1)
      */
-    public static double[] xpSampledFluxesDr3( double[] bpCoeffs,
-                                               double[] rpCoeffs ) {
+    public static double[] xpSampledFluxesDr3( double[] bpCoeffs, int bpNbase,
+                                               double[] rpCoeffs, int rpNbase ){
         return XpSpectrumSampler.DR3
-              .xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 );
+              .xpSampleFluxes( bpCoeffs, bpNbase, rpCoeffs, rpNbase );
     }
 
     /**
@@ -966,8 +971,10 @@ public class Gaia {
      *
      * @example  <code>xpSampledErrorsDr3(bp_coefficient_errors,
      *                                    bp_coefficient_correlations,
+     *                                    bp_n_relevant_bases,
      *                                    rp_coefficient_errors,
-     *                                    rp_coefficient_correlations)</code>
+     *                                    rp_coefficient_correlations,
+     *                                    rp_n_relevant_bases)</code>
      *
      * @param  bpCoeffErrs 55-element array of continuous BP coefficient errors,
      *                     available from Gaia archive DataLink files as
@@ -976,6 +983,8 @@ public class Gaia {
      *                      coefficient correlation matrix,
      *                      available from Gaia archive DataLink files as
      *                      <code>bp_coefficient_correlations</code>
+     * @param  bpNbase   number of elements of <code>bpCoeffs</code> to use,
+     *                   or -1 for all (55)
      * @param  rpCoeffErrs 55-element array of continuous RP coefficient errors,
      *                     available from Gaia archive DataLink files as
      *                     <code>rp_coefficient_errors</code>
@@ -983,15 +992,19 @@ public class Gaia {
      *                      coefficient correlation matrix,
      *                      available from Gaia archive DataLink files as
      *                      <code>rp_coefficient_correlations</code>
+     * @param  rpNbase   number of elements of <code>rpCoeffs</code> to use,
+     *                   or -1 for all (55)
      * @return  343-element array of sampled flux errors (W.m**-2.nm**-1)
      */
     public static float[] xpSampledErrorsDr3( float[] bpCoeffErrs,
                                               float[] bpCoeffCorrs,
+                                              int bpNbase,
                                               float[] rpCoeffErrs,
-                                              float[] rpCoeffCorrs ) {
+                                              float[] rpCoeffCorrs,
+                                              int rpNbase ) {
         return XpSpectrumSampler.DR3
-              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
-                                   rpCoeffErrs, rpCoeffCorrs, -1 );
+              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, bpNbase,
+                                   rpCoeffErrs, rpCoeffCorrs, rpNbase );
     }
 
     /**
@@ -1009,21 +1022,26 @@ public class Gaia {
      * The sampling is done using the Hard Quenching regularisation
      * described in that paper.
      *
-     * @example <code>xpSampledFluxesDr4(bp_coefficients,
-     *                                   rp_coefficients)</code>
+     * @example <code>xpSampledFluxesDr4(bp_coefficients, bp_n_relevant_bases,
+     *                                   rp_coefficients, rp_n_relevant_bases)
+     *          </code>
      *
      * @param  bpCoeffs  51-element array of continuous BP spectral
      *                   coefficients, available from Gaia archive DataLink
      *                   files as <code>bp_coefficients</code>
+     * @param  bpNbase   number of elements of <code>bpCoeffs</code> to use,
+     *                   or -1 for all (51)
      * @param  rpCoeffs  55-element array of continuous RP spectral
      *                   coefficients, available from Gaia archive DataLink
      *                   files as <code>rp_coefficients</code>
+     * @param  rpNbase   number of elements of <code>rpCoeffs</code> to use,
+     *                   or -1 for all (55)
      * @return  343-element sampled flux array (W.m**-2.nm**-1)
      */
-    public static double[] xpSampledFluxesDr4( double[] bpCoeffs,
-                                               double[] rpCoeffs ) {
+    public static double[] xpSampledFluxesDr4( double[] bpCoeffs, int bpNbase,
+                                               double[] rpCoeffs, int rpNbase ){
         return XpSpectrumSampler.DR4
-              .xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1);
+              .xpSampleFluxes( bpCoeffs, bpNbase, rpCoeffs, rpNbase );
     }
 
     /**
@@ -1043,8 +1061,10 @@ public class Gaia {
      *
      * @example  <code>xpSampledErrorsDr4(bp_coefficient_errors,
      *                                    bp_coefficient_correlations,
+     *                                    bp_n_relevant_bases,
      *                                    rp_coefficient_errors,
-     *                                    rp_coefficient_correlations)</code>
+     *                                    rp_coefficient_correlations,
+     *                                    rp_n_relevant_bases)</code>
      *
      * @param  bpCoeffErrs 51-element array of continuous BP coefficient errors,
      *                     available from Gaia archive DataLink files as
@@ -1053,6 +1073,8 @@ public class Gaia {
      *                      coefficient correlation matrix,
      *                      available from Gaia archive DataLink files as
      *                      <code>bp_coefficient_correlations</code>
+     * @param  bpNbase   number of elements of <code>bpCoeffs</code> to use,
+     *                   or -1 for all (51)
      * @param  rpCoeffErrs 55-element array of continuous RP coefficient errors,
      *                     available from Gaia archive DataLink files as
      *                     <code>rp_coefficient_errors</code>
@@ -1060,15 +1082,19 @@ public class Gaia {
      *                      coefficient correlation matrix,
      *                      available from Gaia archive DataLink files as
      *                      <code>rp_coefficient_correlations</code>
+     * @param  rpNbase   number of elements of <code>rpCoeffs</code> to use,
+     *                   or -1 for all (55)
      * @return  343-element array of sampled flux errors (W.m**-2.nm**-1)
      */
     public static float[] xpSampledErrorsDr4( float[] bpCoeffErrs,
                                               float[] bpCoeffCorrs,
+                                              int bpNbase,
                                               float[] rpCoeffErrs,
-                                              float[] rpCoeffCorrs ) {
+                                              float[] rpCoeffCorrs,
+                                              int rpNbase ) {
         return XpSpectrumSampler.DR4
-              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
-                                   rpCoeffErrs, rpCoeffCorrs, -1 );
+              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, bpNbase,
+                                   rpCoeffErrs, rpCoeffCorrs, rpNbase );
     }
 
     /**
