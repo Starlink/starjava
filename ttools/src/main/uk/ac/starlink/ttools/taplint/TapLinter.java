@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPathExpressionException;
 import org.w3c.dom.Element;
@@ -27,6 +26,7 @@ import uk.ac.starlink.task.Executable;
 import uk.ac.starlink.task.TaskException;
 import uk.ac.starlink.ttools.Stilts;
 import uk.ac.starlink.util.IOSupplier;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.vo.StdCapabilityInterface;
 import uk.ac.starlink.vo.TableMeta;
 import uk.ac.starlink.vo.TapCapabilitiesDoc;
@@ -487,7 +487,7 @@ public class TapLinter {
                     AuthManager.getInstance().connect( capUrl );
                 serverHdr = conn.getHeaderField( "server" );
                 in = new BufferedInputStream( conn.getInputStream() );
-                el = DocumentBuilderFactory.newInstance()
+                el = SafeXml.createDocumentBuilderFactory()
                     .newDocumentBuilder()
                     .parse( in )
                     .getDocumentElement();

@@ -18,7 +18,6 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -33,6 +32,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import uk.ac.starlink.auth.AuthManager;
 import uk.ac.starlink.util.DOMUtils;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -74,7 +74,7 @@ public class DaliExampleReader {
         Document doc;
         try {
             DocumentBuilder db =
-                DocumentBuilderFactory.newInstance().newDocumentBuilder();
+                SafeXml.createDocumentBuilderFactory().newDocumentBuilder();
 
             /* Treat external entities as blank.  This is mainly to avoid
              * trying to download the DTD declared in the Document Type

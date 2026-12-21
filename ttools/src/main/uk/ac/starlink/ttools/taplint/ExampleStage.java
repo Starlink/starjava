@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
@@ -43,6 +42,7 @@ import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.ttools.votlint.VocabChecker;
 import uk.ac.starlink.util.ContentType;
 import uk.ac.starlink.util.DOMUtils;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.vo.AdqlValidator;
 import uk.ac.starlink.vo.Ivoid;
 import uk.ac.starlink.vo.StdCapabilityInterface;
@@ -261,7 +261,7 @@ public class ExampleStage implements Stage {
         }
         DocumentBuilder db;
         try {
-            db = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+            db = SafeXml.createDocumentBuilderFactory().newDocumentBuilder();
         }
         catch ( ParserConfigurationException e ) {
             reporter.report( FixedCode.F_UNEX,

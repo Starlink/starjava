@@ -16,6 +16,7 @@ import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import javax.xml.transform.dom.DOMSource;
 import uk.ac.starlink.util.DataSource;
+import uk.ac.starlink.util.SafeXml;
 import org.w3c.dom.Document;
 import org.xml.sax.Attributes;
 import org.xml.sax.ContentHandler;
@@ -80,7 +81,7 @@ public class XMLDocument {
             saxsrc.setSystemId( datsrc.getSystemId() );
 
             /* Get a basic SAX parser. */
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setNamespaceAware( true );
             spfact.setValidating( false );
             SAXParser sparser = spfact.newSAXParser();
@@ -211,7 +212,7 @@ public class XMLDocument {
         DocumentBuilder parser;
         try {
             DocumentBuilderFactory dbfact =
-                DocumentBuilderFactory.newInstance();
+                SafeXml.createDocumentBuilderFactory();
             dbfact.setValidating( validate );
             parser = dbfact.newDocumentBuilder();
         }

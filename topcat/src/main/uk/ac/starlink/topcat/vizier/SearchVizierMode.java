@@ -34,6 +34,7 @@ import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 import uk.ac.starlink.table.gui.StarJTable;
 import uk.ac.starlink.topcat.ToggleButtonModel;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 import uk.ac.starlink.util.gui.ArrayTableColumn;
 import uk.ac.starlink.util.gui.ArrayTableModel;
@@ -343,7 +344,7 @@ public abstract class SearchVizierMode implements VizierMode {
         }
         URL url = URLUtils.newURL( ubuf.toString() );
         logger_.info( url.toString() );
-        SAXParserFactory spfact = SAXParserFactory.newInstance();
+        SAXParserFactory spfact = SafeXml.createSAXParserFactory();
         spfact.setNamespaceAware( false );
         spfact.setValidating( false );
         SAXParser parser = spfact.newSAXParser();

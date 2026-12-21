@@ -15,6 +15,7 @@ import uk.ac.starlink.table.RowStore;
 import uk.ac.starlink.table.StarTable;
 import uk.ac.starlink.table.StoragePolicy;
 import uk.ac.starlink.table.TableFormatException;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.StarEntityResolver;
 
 /**
@@ -158,7 +159,7 @@ class SingleTableReader extends VOTableParser implements TableHandler {
         /* Get a SAX parser. */
         final XMLReader parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setValidating( false );
             reader.namespacing_.configureSAXParserFactory( spfact );
             parser = spfact.newSAXParser().getXMLReader();

@@ -15,6 +15,7 @@ import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 import uk.ac.starlink.auth.AuthManager;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 
 /**
@@ -182,7 +183,7 @@ class JobSaxHandler extends DefaultHandler {
      */
     public static UwsJobInfo[] readJobInfos( URL url )
             throws IOException, SAXException {
-        SAXParserFactory spfact = SAXParserFactory.newInstance();
+        SAXParserFactory spfact = SafeXml.createSAXParserFactory();
         SAXParser parser;
         try {
             spfact.setNamespaceAware( false );

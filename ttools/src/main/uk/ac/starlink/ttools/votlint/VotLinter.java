@@ -10,6 +10,7 @@ import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
 import org.xml.sax.XMLReader;
 import uk.ac.starlink.util.MultiplexInvocationHandler;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.StarEntityResolver;
 import uk.ac.starlink.votable.VOTableVersion;
 
@@ -57,7 +58,7 @@ public class VotLinter {
         /* Get a DTD-validating or non-DTD-validating parser. */
         XMLReader parser;
         try {
-            SAXParserFactory spfact = SAXParserFactory.newInstance();
+            SAXParserFactory spfact = SafeXml.createSAXParserFactory();
             spfact.setValidating( validate && hasDTD );
             spfact.setNamespaceAware( true );
             parser = spfact.newSAXParser().getXMLReader();

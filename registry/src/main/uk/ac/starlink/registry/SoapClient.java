@@ -199,6 +199,8 @@ public class SoapClient {
 
     /**
      * Returns a new SAX parser.
+     * It does not read external entities or an external DTD,
+     * since the response comes from a remote service.
      *
      * @return  sax parser, namespace aware, not validating
      */
@@ -207,6 +209,15 @@ public class SoapClient {
             SAXParserFactory spfact = SAXParserFactory.newInstance();
             spfact.setNamespaceAware( true );
             spfact.setValidating( false );
+            spfact.setFeature(
+                "http://xml.org/sax/features/external-general-entities",
+                false );
+            spfact.setFeature(
+                "http://xml.org/sax/features/external-parameter-entities",
+                false );
+            spfact.setFeature(
+                "http://apache.org/xml/features/nonvalidating/load-external-dtd",
+                false );
             return spfact.newSAXParser();
         }
         catch ( ParserConfigurationException e ) {

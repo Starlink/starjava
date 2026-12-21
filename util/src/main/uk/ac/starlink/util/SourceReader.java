@@ -30,6 +30,7 @@ import javax.xml.transform.sax.SAXSource;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.transform.stream.StreamResult;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -384,11 +385,20 @@ public class SourceReader {
 
     /**
      * Performs the transformation.
+     * A source that needs parsing is parsed without reading
+     * external entities.
      */
-    private void transform( Source src, Result res ) 
+    private void transform( Source src, Result res )
             throws TransformerException {
+        Source safeSrc;
+        try {
+            safeSrc = SafeXml.toSafeSource( src );
+        }
+        catch ( SAXException e ) {
+            throw new TransformerException( e );
+        }
         Transformer trans = getTransformer();
-        trans.transform( src, res );
+        trans.transform( safeSrc, res );
     }
 
 

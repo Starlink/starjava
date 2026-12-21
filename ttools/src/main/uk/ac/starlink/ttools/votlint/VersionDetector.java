@@ -18,6 +18,7 @@ import org.xml.sax.SAXParseException;
 import org.xml.sax.XMLReader;
 import org.xml.sax.helpers.DefaultHandler;
 import uk.ac.starlink.util.IOUtils;
+import uk.ac.starlink.util.SafeXml;
 
 /**
  * Determines the version of a VOTable document.
@@ -147,7 +148,7 @@ public class VersionDetector {
         StartTagReader vtReader = new StartTagReader( "VOTABLE" );
         XMLReader parser;
         try {
-            SAXParserFactory pfact = SAXParserFactory.newInstance();
+            SAXParserFactory pfact = SafeXml.createSAXParserFactory();
             pfact.setNamespaceAware( true );
             pfact.setValidating( false );
             parser = pfact.newSAXParser().getXMLReader();

@@ -11,7 +11,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.stream.Collectors;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
@@ -26,6 +25,7 @@ import uk.ac.starlink.table.formats.DocumentedTableBuilder;
 import uk.ac.starlink.util.ConfigMethod;
 import uk.ac.starlink.util.DataSource;
 import uk.ac.starlink.util.FileDataSource;
+import uk.ac.starlink.util.SafeXml;
 
 /**
  * TableBuilder implementation for the NASA PDSv4 format.
@@ -306,7 +306,7 @@ public class Pds4TableBuilder extends DocumentedTableBuilder
          * parser to find out the result. */
         MagicHandler handler = new MagicHandler();
         try {
-            SAXParserFactory.newInstance().newSAXParser()
+            SafeXml.createSAXParserFactory().newSAXParser()
            .parse( new ByteArrayInputStream( intro ), handler );
         }
         catch ( IOException | SAXException | ParserConfigurationException e ) {

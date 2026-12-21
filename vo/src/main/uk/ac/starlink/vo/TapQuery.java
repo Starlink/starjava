@@ -11,7 +11,6 @@ import java.net.URLConnection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.logging.Logger;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathException;
@@ -33,6 +32,7 @@ import uk.ac.starlink.table.storage.LimitByteStore;
 import uk.ac.starlink.util.ContentCoding;
 import uk.ac.starlink.util.DOMUtils;
 import uk.ac.starlink.util.HeadBufferInputStream;
+import uk.ac.starlink.util.SafeXml;
 import uk.ac.starlink.util.URLUtils;
 import uk.ac.starlink.votable.DataFormat;
 import uk.ac.starlink.votable.TableElement;
@@ -471,7 +471,7 @@ public class TapQuery {
      */
     private static String readErrorInfo( InputStream in ) throws IOException {
         try {
-            Document errDoc = DocumentBuilderFactory.newInstance()
+            Document errDoc = SafeXml.createDocumentBuilderFactory()
                              .newDocumentBuilder()
                              .parse( new BufferedInputStream( in ) );
             XPath xpath = XPathFactory.newInstance().newXPath();
