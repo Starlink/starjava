@@ -24,8 +24,8 @@ import java.util.stream.DoubleStream;
 class XpSpectrumSampler {
 
     private final long solutionId_;
-    private final int nBaseBp_;
-    private final int nBaseRp_;
+    private final int bpNbase_;
+    private final int rpNbase_;
     private final int nSample_;
     private final double[] wavelengths_;
     private final double[][] bpMatrix_;
@@ -49,15 +49,15 @@ class XpSpectrumSampler {
      * Constructor.
      *
      * @param   solutionId  AGIS solution ID
-     * @param   nBaseBp  number of inverted bases for BP
-     * @param   nBaseRp  number of inverted bases for RP
      * @param   nSample  number of wavelength grid points in sampled spectra
      * @param   wavelengths  nSample-element array giving sampled
      *                       wavelength grid coordinates (nm)
-     * @param   bpMatrix   matrix[nSample][nBase] giving inverted bases for BP
+     * @param   bpNbase  number of inverted bases for BP
+     * @param   rpNbase  number of inverted bases for RP
+     * @param   bpMatrix   matrix[nSample][bpNbase] giving inverted bases for BP
      *                     sampled onto the default grid;
      *                     null elements indicate a row of zeros
-     * @param   rpMatrix   matrix[nSample][nBase] giving inverted bases for RP
+     * @param   rpMatrix   matrix[nSample][rpNbase] giving inverted bases for RP
      *                     sampled onto the default grid;
      *                     null elements indicate a row of zeros
      * @param   bpMerge   nSample-element array giving weights of BP elements
@@ -65,15 +65,16 @@ class XpSpectrumSampler {
      * @param   rpMerge   nSample-element array giving weights of BP elements
      *                    sampled onto the default grid
      */
-    public XpSpectrumSampler( long solutionId, int nBaseBp, int nBaseRp,
-                              int nSample, double[] wavelengths,
+    public XpSpectrumSampler( long solutionId, int nSample,
+                              double[] wavelengths,
+                              int bpNbase, int rpNbase,
                               double[][] bpMatrix, double[][] rpMatrix,
                               double[] bpMerge, double[] rpMerge ) {
         solutionId_ = solutionId;
-        nBaseBp_ = nBaseBp;
-        nBaseRp_ = nBaseRp;
         nSample_ = nSample;
         wavelengths_ = wavelengths;
+        bpNbase_ = bpNbase;
+        rpNbase_ = rpNbase;
         bpMatrix_ = bpMatrix;
         rpMatrix_ = rpMatrix;
         bpMerge_ = bpMerge;
@@ -86,7 +87,7 @@ class XpSpectrumSampler {
      * @return   base count
      */
     public int getBaseCountBp() {
-        return nBaseBp_;
+        return bpNbase_;
     }
 
     /**
@@ -95,7 +96,7 @@ class XpSpectrumSampler {
      * @return   base count
      */
     public int getBaseCountRp() {
-        return nBaseRp_;
+        return rpNbase_;
     }
 
     /**
@@ -144,8 +145,8 @@ class XpSpectrumSampler {
     public double[] xpSampleFluxes( double[] bpCoeffs, double[] rpCoeffs ) {
 
         /* Validate inputs. */
-        Status bpStatus = Status.arrayStatus( bpCoeffs, nBaseBp_ );
-        Status rpStatus = Status.arrayStatus( rpCoeffs, nBaseRp_ );
+        Status bpStatus = Status.arrayStatus( bpCoeffs, bpNbase_ );
+        Status rpStatus = Status.arrayStatus( rpCoeffs, rpNbase_ );
         if ( bpStatus == Status.BAD || rpStatus == Status.BAD ) {
             return null;
         }
@@ -165,7 +166,7 @@ class XpSpectrumSampler {
             if ( hasBp ) {
                 double[] bpRow = bpMatrix_[ is ];
                 if ( bpRow != null ) {
-                    for ( int ib = 0; ib < nBaseBp_; ib++ ) {
+                    for ( int ib = 0; ib < bpNbase_; ib++ ) {
                         bpSample += bpCoeffs[ ib ] * bpRow[ ib ];
                     }
                 }
@@ -174,7 +175,7 @@ class XpSpectrumSampler {
             if ( hasRp ) {
                 double[] rpRow = rpMatrix_[ is ];
                 if ( rpRow != null ) {
-                    for ( int ib = 0; ib < nBaseRp_; ib++ ) {
+                    for ( int ib = 0; ib < rpNbase_; ib++ ) {
                         rpSample += rpCoeffs[ ib ] * rpRow[ ib ];
                     }
                 }
@@ -216,10 +217,10 @@ class XpSpectrumSampler {
      * <code>bp/rp_coefficient_correlations</code>
      * in the DataLink table.
      *
-     * @param  bpCoeffErrs  nBase-element array of BP coefficients
+     * @param  bpCoeffErrs  bpNbase-element array of BP coefficients
      * @param  bpCoeffCorrsSubdiag  correlation matrix for BP coefficients
      *                              in subdiagonal form
-     * @param  rpCoeffErrs  nBase-element array of RP coefficients
+     * @param  rpCoeffErrs  rpNbase-element array of RP coefficients
      * @param  bpCoeffCorrsSubdiag  correlation matrix for RP coefficients
      *                              in subdiagonal form
      * @return  nSample-element merged XP sampled flux error array
@@ -232,10 +233,10 @@ class XpSpectrumSampler {
                                        float[] rpCoeffCorrsSubdiag ) {
 
         /* Validate inputs. */
-        int nCorrSubdiagBp = nBaseBp_ * ( nBaseBp_ - 1 ) / 2;
-        int nCorrSubdiagRp = nBaseRp_ * ( nBaseRp_ - 1 ) / 2;
-        Status bpErrStatus = Status.arrayStatus( bpCoeffErrs, nBaseBp_ );
-        Status rpErrStatus = Status.arrayStatus( rpCoeffErrs, nBaseRp_ );
+        int nCorrSubdiagBp = bpNbase_ * ( bpNbase_ - 1 ) / 2;
+        int nCorrSubdiagRp = rpNbase_ * ( rpNbase_ - 1 ) / 2;
+        Status bpErrStatus = Status.arrayStatus( bpCoeffErrs, bpNbase_ );
+        Status rpErrStatus = Status.arrayStatus( rpCoeffErrs, rpNbase_ );
         Status bpCorrStatus = Status.arrayStatus( bpCoeffCorrsSubdiag,
                                                   nCorrSubdiagBp );
         Status rpCorrStatus = Status.arrayStatus( rpCoeffCorrsSubdiag,
@@ -259,7 +260,7 @@ class XpSpectrumSampler {
         final double[] bpFluxVariances;
         if ( hasBp ) {
             double[][] bpCoeffCovars =
-                toCovariance( nBaseBp_, bpCoeffCorrsSubdiag, bpCoeffErrs );
+                toCovariance( bpNbase_, bpCoeffCorrsSubdiag, bpCoeffErrs );
             bpFluxVariances =
                 congruenceLeadingDiagonal( bpMatrix_, bpCoeffCovars );
         }
@@ -269,7 +270,7 @@ class XpSpectrumSampler {
         final double[] rpFluxVariances;
         if ( hasRp ) {
             double[][] rpCoeffCovars =
-                toCovariance( nBaseRp_, rpCoeffCorrsSubdiag, rpCoeffErrs );
+                toCovariance( rpNbase_, rpCoeffCorrsSubdiag, rpCoeffErrs );
             rpFluxVariances =
                 congruenceLeadingDiagonal( rpMatrix_, rpCoeffCovars );
         }
@@ -416,7 +417,7 @@ class XpSpectrumSampler {
      * @return  dummy instance
      */
     private static XpSpectrumSampler createDummySampler() {
-        return new XpSpectrumSampler( 0, 0, 0, 0, new double[0],
+        return new XpSpectrumSampler( 0, 0, new double[0], 0, 0,
                                       new double[0][0], new double[0][0],
                                       new double[0], new double[0] );
     }
@@ -473,8 +474,8 @@ class XpSpectrumSampler {
             throws IOException {
         final long solutionId;
         final int nSample;
-        final int nBaseBp;
-        final int nBaseRp;
+        final int bpNbase;
+        final int rpNbase;
         final double[][] bpMatrix;
         final double[][] rpMatrix;
         try ( BufferedReader sIn = openStream( samplingUrl ) ) {
@@ -484,17 +485,17 @@ class XpSpectrumSampler {
             }
             solutionId = Long.parseLong( fields0[ 0 ] );
             nSample = Integer.parseInt( fields0[ 1 ] );
-            nBaseBp = Integer.parseInt( fields0[ 2 ] );
-            nBaseRp = Integer.parseInt( fields0[ 3 ] );
+            bpNbase = Integer.parseInt( fields0[ 2 ] );
+            rpNbase = Integer.parseInt( fields0[ 3 ] );
             bpMatrix = new double[ nSample ][];
             for ( int is = 0; is < nSample; is++ ) {
                 bpMatrix[ is ] =
-                   zerosToNull( readDoubles( sIn.readLine(), nBaseBp ) );
+                   zerosToNull( readDoubles( sIn.readLine(), bpNbase ) );
             }
             rpMatrix = new double[ nSample ][];
             for ( int is = 0; is < nSample; is++ ) {
                 rpMatrix[ is ] =
-                    zerosToNull( readDoubles( sIn.readLine(), nBaseRp ) );
+                    zerosToNull( readDoubles( sIn.readLine(), rpNbase ) );
             }
         }
         catch ( RuntimeException e ) {
@@ -523,9 +524,9 @@ class XpSpectrumSampler {
             throw new IOException( "Format error in XpMerge file "
                                  + mergeUrl, e );
         }
-        return new XpSpectrumSampler( solutionId, nBaseBp, nBaseRp,
-                                      nSample, wavelengths,
-                                      bpMatrix, rpMatrix, bpMerge, rpMerge );
+        return new XpSpectrumSampler( solutionId, nSample, wavelengths,
+                                      bpNbase, rpNbase, bpMatrix, rpMatrix,
+                                      bpMerge, rpMerge );
     }
 
     /**
