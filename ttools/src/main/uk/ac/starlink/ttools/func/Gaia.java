@@ -947,7 +947,8 @@ public class Gaia {
      */
     public static double[] xpSampledFluxesDr3( double[] bpCoeffs,
                                                double[] rpCoeffs ) {
-        return XpSpectrumSampler.DR3.xpSampleFluxes( bpCoeffs, rpCoeffs );
+        return XpSpectrumSampler.DR3
+              .xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 );
     }
 
     /**
@@ -989,8 +990,8 @@ public class Gaia {
                                               float[] rpCoeffErrs,
                                               float[] rpCoeffCorrs ) {
         return XpSpectrumSampler.DR3
-              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                   rpCoeffErrs, rpCoeffCorrs );
+              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
+                                   rpCoeffErrs, rpCoeffCorrs, -1 );
     }
 
     /**
@@ -1021,7 +1022,8 @@ public class Gaia {
      */
     public static double[] xpSampledFluxesDr4( double[] bpCoeffs,
                                                double[] rpCoeffs ) {
-        return XpSpectrumSampler.DR4.xpSampleFluxes( bpCoeffs, rpCoeffs );
+        return XpSpectrumSampler.DR4
+              .xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1);
     }
 
     /**
@@ -1065,8 +1067,8 @@ public class Gaia {
                                               float[] rpCoeffErrs,
                                               float[] rpCoeffCorrs ) {
         return XpSpectrumSampler.DR4
-              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                   rpCoeffErrs, rpCoeffCorrs );
+              .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
+                                   rpCoeffErrs, rpCoeffCorrs, -1 );
     }
 
     /**

@@ -131,18 +131,25 @@ class XpSpectrumSampler {
      * Calculates flux values sampled onto the default wavelength grid
      * from BP/RP base coefficient arrays as supplied from
      * the Gaia DataLink table XP_CONTINUOUS_MEAN_SPECTRUM.
+     * The coefficients used may optionally be truncated to a given
+     * number of bases.
      *
      * <p>The arguments correspond to columns
      * <code>bp/rp_coefficients</code>
      * in the DataLink table.
      *
      * @param  bpCoeffs  BP spectrum base coefficients
+     * @param  bpNbase   number of BP bases to use, or -1 for model value
      * @param  rpCoeffs  RP spectrum base coefficients
+     * @param  rpNbase   number of RP bases to use, or -1 for model value
      * @return   nSample-element merged XP sampled spectrum flux array
      *           in W.m**-2.nm**-1,
      *           or null for bad inputs
      */
-    public double[] xpSampleFluxes( double[] bpCoeffs, double[] rpCoeffs ) {
+    public double[] xpSampleFluxes( double[] bpCoeffs, int bpNbase,
+                                    double[] rpCoeffs, int rpNbase ) {
+        int bpNb = limitNbase( bpNbase, bpNbase_ );
+        int rpNb = limitNbase( rpNbase, rpNbase_ );
 
         /* Validate inputs. */
         Status bpStatus = Status.arrayStatus( bpCoeffs, bpNbase_ );
@@ -166,7 +173,7 @@ class XpSpectrumSampler {
             if ( hasBp ) {
                 double[] bpRow = bpMatrix_[ is ];
                 if ( bpRow != null ) {
-                    for ( int ib = 0; ib < bpNbase_; ib++ ) {
+                    for ( int ib = 0; ib < bpNb; ib++ ) {
                         bpSample += bpCoeffs[ ib ] * bpRow[ ib ];
                     }
                 }
@@ -175,7 +182,7 @@ class XpSpectrumSampler {
             if ( hasRp ) {
                 double[] rpRow = rpMatrix_[ is ];
                 if ( rpRow != null ) {
-                    for ( int ib = 0; ib < rpNbase_; ib++ ) {
+                    for ( int ib = 0; ib < rpNb; ib++ ) {
                         rpSample += rpCoeffs[ ib ] * rpRow[ ib ];
                     }
                 }
@@ -211,26 +218,34 @@ class XpSpectrumSampler {
      * from BP/RP base coefficient errors and sub-diagonal correlation
      * matrices as supplied from the Gaia DataLink table
      * XP_CONTINUOUS_MEAN_SPECTRUM.
+     * The coefficients used may optionally be truncated to a given
+     * number of bases.
      *
      * <p>The arguments correspond to columns
      * <code>bp/rp_coefficient_errors</code> and
      * <code>bp/rp_coefficient_correlations</code>
      * in the DataLink table.
      *
-     * @param  bpCoeffErrs  bpNbase-element array of BP coefficients
+     * @param  bpCoeffErrs  array of BP coefficients
      * @param  bpCoeffCorrsSubdiag  correlation matrix for BP coefficients
      *                              in subdiagonal form
-     * @param  rpCoeffErrs  rpNbase-element array of RP coefficients
+     * @param  bpNbase   number of BP bases to use, or -1 for model value
+     * @param  rpCoeffErrs  array of RP coefficients
      * @param  bpCoeffCorrsSubdiag  correlation matrix for RP coefficients
      *                              in subdiagonal form
+     * @param  rpNbase   number of RP bases to use, or -1 for model value
      * @return  nSample-element merged XP sampled flux error array
      *          in W.m**-2.nm**-1,
      *          or null for bad inputs
      */
     public float[] xpSampleFluxErrors( float[] bpCoeffErrs,
                                        float[] bpCoeffCorrsSubdiag,
+                                       int bpNbase,
                                        float[] rpCoeffErrs,
-                                       float[] rpCoeffCorrsSubdiag ) {
+                                       float[] rpCoeffCorrsSubdiag,
+                                       int rpNbase ) {
+        int bpNb = limitNbase( bpNbase, bpNbase_ );
+        int rpNb = limitNbase( rpNbase, rpNbase_ );
 
         /* Validate inputs. */
         int nCorrSubdiagBp = bpNbase_ * ( bpNbase_ - 1 ) / 2;
@@ -262,7 +277,7 @@ class XpSpectrumSampler {
             double[][] bpCoeffCovars =
                 toCovariance( bpNbase_, bpCoeffCorrsSubdiag, bpCoeffErrs );
             bpFluxVariances =
-                congruenceLeadingDiagonal( bpMatrix_, bpCoeffCovars );
+                congruenceLeadingDiagonal( bpMatrix_, bpCoeffCovars, bpNb );
         }
         else {
             bpFluxVariances = null;
@@ -272,7 +287,7 @@ class XpSpectrumSampler {
             double[][] rpCoeffCovars =
                 toCovariance( rpNbase_, rpCoeffCorrsSubdiag, rpCoeffErrs );
             rpFluxVariances =
-                congruenceLeadingDiagonal( rpMatrix_, rpCoeffCovars );
+                congruenceLeadingDiagonal( rpMatrix_, rpCoeffCovars, rpNb );
         }
         else {
             rpFluxVariances = null;
@@ -330,24 +345,27 @@ class XpSpectrumSampler {
     /**
      * Behaves as if performing the congruence transformation
      * A * B * A^T for a square matrix B, and then returning the
-     * leading diagonal of the result.
+     * leading diagonal of the result.  Truncation may be applied.
      *
      * <p>If any element of the first supplied array is null,
      * it is assumed equivalent to a row of zeros.
      *
      * @param   a  n*m matrix A, may contain nulls to indicate a row of zeros
      * @param   b  n*n matrix B
+     * @param   n1  subdimension of n to use;
+     *              elements &gt;=n1 will be treated as if zero
      * @return  m-element vector giving leading diagonal of A*B*A^T
      */
     private static double[] congruenceLeadingDiagonal( double[][] a,
-                                                       double[][] b ) {
+                                                       double[][] b,
+                                                       int n1 ) {
         int m = a.length;
         int n = b.length;
-        double[][] left = new double[ m ][ n ];
+        double[][] left = new double[ m ][ n1 ];
         for ( int i = 0; i < m; i++ ) {
             if ( a[ i ] != null ) {
-                for ( int j = 0; j < n ; j++ ) {
-                    for ( int k = 0; k < n; k++ ) {
+                for ( int j = 0; j < n1 ; j++ ) {
+                    for ( int k = 0; k < n1; k++ ) {
                         left[ i ][ j ] += a[ i ][ k ] * b[ k ][ j ];
                     }
                 }
@@ -356,7 +374,7 @@ class XpSpectrumSampler {
         double[] diag = new double[ m ];
         for ( int ij = 0; ij < m; ij++ ) {
             if ( a[ ij ] != null ) {
-                for ( int k = 0; k < n; k++ ) {
+                for ( int k = 0; k < n1; k++ ) {
                     diag[ ij ] += left[ ij ][ k ] * a[ ij ][ k ];
                 }
             }
@@ -527,6 +545,24 @@ class XpSpectrumSampler {
         return new XpSpectrumSampler( solutionId, nSample, wavelengths,
                                       bpNbase, rpNbase, bpMatrix, rpMatrix,
                                       bpMerge, rpMerge );
+    }
+
+    /**
+     * Returns a usable base count based on a user-supplied value and
+     * the fixed number of bases defined by the model.
+     * If the user-supplied value is less than zero, the model-fixed value
+     * is used, otherwise the user-supplied value is clipped to the
+     * range 0..modelNbase.
+     * 
+     * @param   userNbase    user-supplied basis count,
+     *                       or -1 for model-defined value
+     * @param   modelNbase   model-defined basis count
+     * @return   adjusted basis count in range 0..modelNbase
+     */
+    private static int limitNbase( int userNbase, int modelNbase ) {
+        return userNbase >= 0 && userNbase <= modelNbase
+             ? userNbase
+             : modelNbase;
     }
 
     /**

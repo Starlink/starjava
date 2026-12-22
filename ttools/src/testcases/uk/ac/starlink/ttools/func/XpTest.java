@@ -52,10 +52,10 @@ public class XpTest extends TestCase {
         assertEquals( 55, sampler.getBaseCountBp() );
         assertEquals( 55, sampler.getBaseCountRp() );
         double[] wavelengths = sampler.getWavelengths();
-        double[] xpCalc = sampler.xpSampleFluxes( bpCoeffs, rpCoeffs );
+        double[] xpCalc = sampler.xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 );
         float[] xpErrCalc =
-            sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                        rpCoeffErrs, rpCoeffCorrs );
+            sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, 55,
+                                        rpCoeffErrs, rpCoeffCorrs, 55 );
         assertArrayEquals( wavelengths, Gaia.XP_SAMPLED_WAVELENGTHS_DR3 );
         assertArrayEquals( xpCalc,
                            Gaia.xpSampledFluxesDr3( bpCoeffs, rpCoeffs ) );
@@ -79,10 +79,10 @@ public class XpTest extends TestCase {
 
         // Fails because BP base count differs between DR3 (55) and DR4 (51)
         XpSpectrumSampler wrongSampler = XpSpectrumSampler.DR4;
-        assertNull( wrongSampler.xpSampleFluxes( bpCoeffs, rpCoeffs ) );
+        assertNull( wrongSampler.xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 ) );
         assertNull( wrongSampler
-                   .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                        rpCoeffErrs, rpCoeffCorrs ) );
+                   .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
+                                        rpCoeffErrs, rpCoeffCorrs, -1 ) );
     }
 
     public void testSampleDr4() throws IOException {
@@ -126,10 +126,10 @@ public class XpTest extends TestCase {
         assertEquals( 51, sampler.getBaseCountBp() );
         assertEquals( 55, sampler.getBaseCountRp() );
         double[] wavelengths = sampler.getWavelengths();
-        double[] xpCalc = sampler.xpSampleFluxes( bpCoeffs, rpCoeffs );
+        double[] xpCalc = sampler.xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 );
         float[] xpErrCalc =
-            sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                        rpCoeffErrs, rpCoeffCorrs );
+            sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, 51,
+                                        rpCoeffErrs, rpCoeffCorrs, 55 );
         assertArrayEquals( wavelengths, Gaia.XP_SAMPLED_WAVELENGTHS_DR4 );
         assertArrayEquals( xpCalc,
                            Gaia.xpSampledFluxesDr4( bpCoeffs, rpCoeffs ) );
@@ -146,10 +146,10 @@ public class XpTest extends TestCase {
 
         // Fails because BP base count differs between DR3 (55) and DR4 (51)
         XpSpectrumSampler wrongSampler = XpSpectrumSampler.DR3;
-        assertNull( wrongSampler.xpSampleFluxes( bpCoeffs, rpCoeffs ) );
+        assertNull( wrongSampler.xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 ) );
         assertNull( wrongSampler
-                   .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                        rpCoeffErrs, rpCoeffCorrs ) );
+                   .xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
+                                        rpCoeffErrs, rpCoeffCorrs, -1 ) );
     }
 
     public void testSamplesDr4() throws IOException {
@@ -181,10 +181,11 @@ public class XpTest extends TestCase {
                 double[] wavelengths = sampler.getWavelengths();
                 inFlags.set( ( bpCoeffs == null ? 0 : 1 )
                            | ( rpCoeffs == null ? 0 : 2 ) );
-                double[] xpCalc = sampler.xpSampleFluxes( bpCoeffs, rpCoeffs );
+                double[] xpCalc =
+                    sampler.xpSampleFluxes( bpCoeffs, -1, rpCoeffs, -1 );
                 float[] xpErrCalc =
-                    sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs,
-                                                rpCoeffErrs, rpCoeffCorrs );
+                    sampler.xpSampleFluxErrors( bpCoeffErrs, bpCoeffCorrs, -1,
+                                                rpCoeffErrs, rpCoeffCorrs, -1 );
                 int ng = wavelengths.length;
                 assertEquals( ng, xpCalc.length );
                 assertEquals( ng, xpErrCalc.length );
