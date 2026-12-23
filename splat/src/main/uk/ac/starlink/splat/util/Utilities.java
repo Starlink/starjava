@@ -106,7 +106,8 @@ public class Utilities
      */
     public static String getAuthors()
     {
-        return "Peter W. Draper, Mark B. Taylor, Margarida Castro Neves &amp; David Andresic";
+        return "Peter W. Draper, Margarida Castro Neves, David Andresic, Mark Taylor"
+             + " &amp; Tim Jenness";
     }
 
     /**
