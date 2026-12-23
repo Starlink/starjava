@@ -1514,9 +1514,9 @@ JNI libraries not built (NDF library not installed in ${stardev})"
    !   Build standalone jar files
    !   ==========================
    !
-   !  Builds jar files which can be used on their own, without needing any
-   !  other jars to be present, however, SPLAT will not work in this mode and
-   !  requires the shareable libraries of JNIHDS.
+   !  Builds a jar file which can be used on its own with java -jar.
+   !  At present, this does not include the native libraries required for
+   !  working with NDFs, so attempts to load NDFs will fail (but not crash).
    !-->
   <target name="build-standalone"
           description="-> builds a standalone jar file">
@@ -1529,20 +1529,16 @@ JNI libraries not built (NDF library not installed in ${stardev})"
       <classpath refid="classpath"/>
       <arg value="-o"/><arg value="${dist.lib.pkg}/splat-full.jar"/>
       <arg value="-x"/><arg value="srb.jar"/>
+      <arg value="-xent"/><arg value="module-info.class"/>
+      <arg value="-xent"/><arg value="META-INF/"/>
+      <arg value="-xent"/><arg value="org/apache/hadoop/security/authentication/server/package-info.class"/>
+      <arg value="-dent"/><arg value="shaded/parquet/it/"/>
       <arg value="${star.lib.pkg}/splat.jar"/>
     </java>
     <jar destfile="${dist.lib.pkg}/splat-full.jar"
          update="yes"
          basedir="${star.bin}"
          includes="splat"/>
-
-    <signjar alias="${webstart.alias}"
-             keystore="${webstart.keystore}"
-             keypass="${webstart.keypass}"
-             storepass="${webstart.storepass}">
-      <fileset dir="${dist.lib.pkg}"
-               includes="splat-full.jar"/>
-    </signjar>
   </target>
 
 </project>
