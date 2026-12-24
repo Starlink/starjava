@@ -4,8 +4,13 @@ import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletResponse;
@@ -18,6 +23,7 @@ import uk.ac.starlink.table.jdbc.JDBCAuthenticator;
 import uk.ac.starlink.task.ChoiceParameter;
 import uk.ac.starlink.task.Environment;
 import uk.ac.starlink.task.MultiParameter;
+import uk.ac.starlink.task.OutputLocationParameter;
 import uk.ac.starlink.task.Parameter;
 import uk.ac.starlink.task.ParameterValueException;
 import uk.ac.starlink.task.TaskException;
@@ -39,6 +45,26 @@ import uk.ac.starlink.ttools.task.TableEnvironment;
  * @since    6 Oct 2008
  */
 public class ServletEnvironment implements TableEnvironment {
+
+    /**
+     * Names of table processing modes, as registered by
+     * {@link uk.ac.starlink.ttools.Stilts#getModeFactory},
+     * that a client may select.  They write only to the environment's
+     * output stream or to an output table parameter.
+     */
+    private static final Set<String> RESPONSE_OUTPUT_MODES =
+        Collections.unmodifiableSet( new LinkedHashSet<String>(
+            Arrays.asList( "out", "meta", "stats", "count", "checksum",
+                           "discard" ) ) );
+
+    /**
+     * Names of graphics output modes that a client may select.
+     * They write only to an output stream parameter or the environment's
+     * output stream.
+     */
+    private static final Set<String> RESPONSE_PAINT_MODES =
+        Collections.unmodifiableSet( new LinkedHashSet<String>(
+            Arrays.asList( "out", "cgi", "discard" ) ) );
 
     private final ServletRequest request_;
     private final ServletResponse response_;
@@ -84,9 +110,15 @@ public class ServletEnvironment implements TableEnvironment {
         final String pname =
             LineTableEnvironment.normaliseName( param.getName() );
 
-        /* Configure output tables to get written to servlet response. */
+        /* Configure output tables to get written to servlet response.
+         * An explicit value of "-" is treated the same way, since
+         * the table output handler would otherwise write it to
+         * System.out rather than to the response. */
         boolean isDefault = ! paramMap_.containsKey( pname );
-        if ( isDefault && param instanceof OutputTableParameter ) {
+        boolean isStdout =
+            Arrays.equals( new String[] { "-" }, paramMap_.get( pname ) );
+        if ( ( isDefault || isStdout ) &&
+             param instanceof OutputTableParameter ) {
             OutputTableParameter outParam = (OutputTableParameter) param;
             OutputFormatParameter formatParam = outParam.getFormatParameter();
             formatParam.setStringDefault( "votable" );
@@ -190,6 +222,12 @@ public class ServletEnvironment implements TableEnvironment {
                 }
             }
 
+            /* Refuse client values that would send output anywhere
+             * other than the HTTP response. */
+            if ( ! isDefault ) {
+                checkClientValue( param, stringVal );
+            }
+
             /* We have the string value, now process it. */
             if ( stringVal == null || stringVal.length() == 0 ) {
                 if ( param.isNullPermitted() ) {
@@ -203,6 +241,42 @@ public class ServletEnvironment implements TableEnvironment {
             else {
                 param.setValueFromString( this, stringVal );
             }
+        }
+    }
+
+    /**
+     * Checks that a parameter value supplied by an HTTP client
+     * will not cause a task to write output anywhere except
+     * the HTTP response, for instance to a file on the server,
+     * a database, or a desktop application.
+     *
+     * @param  param  parameter
+     * @param  value  string value supplied by the client, may be null
+     * @throws  ParameterValueException  if the value is not permitted
+     */
+    private static void checkClientValue( Parameter<?> param, String value )
+            throws ParameterValueException {
+        if ( value == null || value.length() == 0 ) {
+            return;
+        }
+        if ( param instanceof OutputLocationParameter &&
+             ! "-".equals( value ) ) {
+            throw new ParameterValueException( param,
+                "Output location may only be \"-\" in server mode; "
+              + "output is written to the HTTP response" );
+        }
+        String lvalue = value.trim().toLowerCase( Locale.ROOT );
+        if ( param instanceof OutputModeParameter &&
+             ! RESPONSE_OUTPUT_MODES.contains( lvalue ) ) {
+            throw new ParameterValueException( param,
+                "Output mode not permitted in server mode; "
+              + "use one of " + RESPONSE_OUTPUT_MODES );
+        }
+        if ( param instanceof PaintModeParameter &&
+             ! RESPONSE_PAINT_MODES.contains( lvalue ) ) {
+            throw new ParameterValueException( param,
+                "Graphics output mode not permitted in server mode; "
+              + "use one of " + RESPONSE_PAINT_MODES );
         }
     }
 

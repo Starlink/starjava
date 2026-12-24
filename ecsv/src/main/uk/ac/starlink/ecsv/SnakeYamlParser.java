@@ -3,7 +3,9 @@ package uk.ac.starlink.ecsv;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.error.YAMLException;
 
@@ -33,7 +35,10 @@ public class SnakeYamlParser implements YamlParser {
         }
         final Object yaml;
         try {
-            yaml = new Yaml().load( sbuf.toString() );
+            /* SafeConstructor builds only standard YAML types,
+             * never arbitrary Java objects named by tags. */
+            yaml = new Yaml( new SafeConstructor( new LoaderOptions() ) )
+                  .load( sbuf.toString() );
         }
         catch ( MarkedYAMLException e ) {
             throw new EcsvFormatException( "YAML parse error: "

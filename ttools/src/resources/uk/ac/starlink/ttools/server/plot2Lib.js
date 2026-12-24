@@ -755,6 +755,20 @@ var plot2 = (function() {
       return encWords.join("&");
    }
 
+   // Returns a hard-to-guess identifier for a plot session,
+   // 32 hexadecimal digits from the browser's cryptographic random
+   // number generator.  The server keeps session state under this
+   // identifier, so it should not be predictable by other clients.
+   var createSessionId = function() {
+      var bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      var hex = "";
+      for (var i = 0; i < bytes.length; i++) {
+         hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+      }
+      return hex;
+   };
+
    // Creates a DOM node containing a navigable IMG component,
    // by supplying a STILTS server URL and a string defining the
    // plot to be drawn.
@@ -800,7 +814,7 @@ var plot2 = (function() {
    // (the createRowDisplayTable function provides an example element
    // for displaying such row information).
    var createPlotNode = function(servletUrl, plotTxt, options) {
-      var sessionId = Math.random().toString().substr(2);
+      var sessionId = createSessionId();
       var xpix = getArg(plotTxt, "xpix");
       var ypix = getArg(plotTxt, "ypix");
 

@@ -60,6 +60,7 @@ public abstract class DataSource {
     public static final int DEFAULT_INTRO_LIMIT = 512;
     public static final String MARK_WORKAROUND_PROPERTY = "mark.workaround";
     private static Boolean markWorkaround_;
+    private static volatile boolean systemCommandsEnabled_ = true;
 
     /**
      * Constructs a DataSource with a given size of intro buffer.
@@ -603,7 +604,8 @@ public abstract class DataSource {
      * <ul>
      * <li>filename</li>
      * <li>URL</li>
-     * <li><em>only if</em> <code>allowSystem=true</code>:
+     * <li><em>only if</em> <code>allowSystem=true</code>
+     *     and {@link #isSystemCommandsEnabled} is true:
      *     a string preceded by "&lt;" or followed by "|",
      *     giving a shell command line (may not work on all platforms)</li>
      * </ul>
@@ -625,6 +627,7 @@ public abstract class DataSource {
      */
     public static DataSource makeDataSource( String loc, boolean allowSystem )
             throws IOException {
+        allowSystem = allowSystem && systemCommandsEnabled_;
 
         /* Extract any position part. */
         String position;
@@ -714,7 +717,8 @@ public abstract class DataSource {
      * <li>filename</li>
      * <li>URL</li>
      * <li>"-" meaning standard input</li>
-     * <li><em>only if</em> <code>allowSystem=true</code>:
+     * <li><em>only if</em> <code>allowSystem=true</code>
+     *     and {@link #isSystemCommandsEnabled} is true:
      *     a string preceded by "&lt;" or followed by "|",
      *     giving a shell command line (may not work on all platforms)</li>
      * </ul>
@@ -753,6 +757,7 @@ public abstract class DataSource {
     private static InputStream getRawInputStream( String location,
                                                   boolean allowSystem )
             throws IOException {
+        allowSystem = allowSystem && systemCommandsEnabled_;
 
         /* Minus sign means standard input. */
         if ( location.equals( "-" ) ) {
@@ -792,6 +797,32 @@ public abstract class DataSource {
             .append( '"' )
             .toString();
         throw new FileNotFoundException( msg );
+    }
+
+    /**
+     * Sets whether location strings may name shell commands anywhere
+     * in this JVM.
+     * When false, the "&lt;cmdline" and "cmdline|" location forms
+     * are not interpreted as shell commands, even by methods that
+     * are called with <code>allowSystem=true</code>.
+     * This is true by default.
+     * An application that reads location strings from untrusted clients,
+     * such as a network service, should set it false.
+     *
+     * @param  enabled  whether shell command locations are permitted
+     */
+    public static void setSystemCommandsEnabled( boolean enabled ) {
+        systemCommandsEnabled_ = enabled;
+    }
+
+    /**
+     * Indicates whether location strings may name shell commands
+     * in this JVM.
+     *
+     * @return  true unless disabled by {@link #setSystemCommandsEnabled}
+     */
+    public static boolean isSystemCommandsEnabled() {
+        return systemCommandsEnabled_;
     }
 
     /**

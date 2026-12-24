@@ -129,7 +129,7 @@ public class TaskServlet extends HttpServlet {
                 response.setContentType( "text/html" );
                 ServletOutputStream out = response.getOutputStream();
                 out.println( "<html>" );
-                out.println( "<head><title>STILTS " + taskName
+                out.println( "<head><title>STILTS " + Html.escape( taskName )
                            + "</title></head>" );
                 out.println( "<body>" );
                 writeTaskHelp( request.getServletPath(), out, taskName, task );
@@ -208,9 +208,10 @@ public class TaskServlet extends HttpServlet {
                 response.setStatus( 400 );
                 out.println( "<html>" );
                 out.println( "<head><title>No such task: "
-                           + taskName + "</title></head>" );
+                           + Html.escape( taskName ) + "</title></head>" );
                 out.println( "<body>" );
-                out.println( "<h2>No such task: " + taskName + "</h2>" );
+                out.println( "<h2>No such task: " + Html.escape( taskName )
+                           + "</h2>" );
                 writeStiltsHelp( request.getServletPath(), out );
                 out.println( "</body>" );
                 out.println( "</html>" );
@@ -257,8 +258,8 @@ public class TaskServlet extends HttpServlet {
         for ( int i = 0; i < taskNames.length; i++ ) {
             String taskName = taskNames[ i ];
             out.print( "<li>" );
-            out.print( "<a href='" + baseUrl + "/" + taskName + "'>"
-                       + taskName + "</a>" );
+            out.print( "<a href='" + Html.escape( baseUrl + "/" + taskName )
+                       + "'>" + Html.escape( taskName ) + "</a>" );
             out.print( "</li>" );
             out.println();
         }
@@ -276,14 +277,15 @@ public class TaskServlet extends HttpServlet {
     private void writeTaskHelp( String baseUrl, ServletOutputStream out,
                                 String taskName, Task task )
             throws IOException {
-        out.println( "<h2>STILTS task <code>" + taskName + "</code></h2>" );
+        out.println( "<h2>STILTS task <code>" + Html.escape( taskName )
+                   + "</code></h2>" );
 
         out.println( "<h3>Purpose</h3>" );
         out.println( task.getPurpose() );
 
         out.println( "<h3>Usage</h3>" );
         out.println( "<p><code>" );
-        out.println( baseUrl + "/" + taskName );
+        out.println( Html.escape( baseUrl + "/" + taskName ) );
         out.println( "<blockquote>" );
         Parameter<?>[] params = task.getParameters();
         for ( int i = 0; i < params.length; i++ ) {
@@ -291,9 +293,10 @@ public class TaskServlet extends HttpServlet {
             out.print( " <font color='green'>"
                      + ( i > 0 ? "&amp;" : "?" )
                      + "</font> " );
-            out.print( "<a href='#" + param.getName() + "'>"
-                     + escape( param.getName() ) + "</a>" + "="
-                     + "<font color='brown'>" + escape( param.getUsage() )
+            out.print( "<a href='#" + Html.escape( param.getName() ) + "'>"
+                     + Html.escape( param.getName() ) + "</a>" + "="
+                     + "<font color='brown'>"
+                     + Html.escape( param.getUsage() )
                      + "</font>" );
             out.println( "<br />" );
         }
@@ -305,8 +308,10 @@ public class TaskServlet extends HttpServlet {
         Arrays.sort( params, Parameter.BY_NAME );
         for ( int i = 0; i < params.length; i++ ) {
             Parameter<?> param = params[ i ];
-            out.println( "<dt><b><a name='" + param.getName() + "'>"
-                       + escape( param.getName() + " = " + param.getUsage() )
+            out.println( "<dt><b><a name='" + Html.escape( param.getName() )
+                       + "'>"
+                       + Html.escape( param.getName() + " = "
+                                    + param.getUsage() )
                        + "</a></b></dt>" );
             out.println( "<dd>" + param.getDescription() );
             out.println( "</dd>" );
@@ -346,17 +351,5 @@ public class TaskServlet extends HttpServlet {
             }
             return okList.toArray( new String[ 0 ] );
         }
-    }
-
-    /**
-     * Escapes a plain text string for use in HTML output.
-     *
-     * @param  text  input
-     * @return   escaped text
-     */
-    private static String escape( String text ) {
-        return text.replaceAll( "&", "&amp;" )
-                   .replaceAll( "<", "&lt;" )
-                   .replaceAll( ">", "&gt;" );
     }
 }

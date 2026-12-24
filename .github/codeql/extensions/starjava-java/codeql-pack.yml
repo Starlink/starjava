@@ -1,0 +1,10 @@
+# CodeQL model pack for starjava's own Java code.
+# Code scanning's default setup uses model packs in .github/codeql/extensions
+# automatically.
+name: starlink/starjava-java
+version: 0.0.1
+library: true
+extensionTargets:
+  codeql/java-all: '*'
+dataExtensions:
+  - models/**/*.yml
