@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import javax.xml.bind.JAXBException;
+//import javax.xml.bind.JAXBException;
 
 import org.vamdc.registry.client.Registry;
 import org.vamdc.registry.client.RegistryFactory;
@@ -63,11 +63,14 @@ public class VAMDCLib {
             Registry reg = RegistryFactory.getClient(RegistryFactory.REGISTRY_12_07);
             System.out.println("Queried Registry");
           
+        
             
             for (String ivoid : reg.getIVOAIDs(Registry.Service.VAMDC_TAP)){
-                try {
+                try {  	
                     Resource r = reg.getResourceMetadata(ivoid);
+                   
                     String title = r.getTitle();
+                   
                     String description = r.getContent().getDescription();
                     String shortname = r.getShortName();
                     if (shortname == null || shortname.isEmpty() ) {
@@ -118,17 +121,13 @@ public class VAMDCLib {
          
        // if (  inps.available()  > 0)
        //     throw new IOException( "Empty results");
+    	System.out.println("query="+query);
         ArrayList<SpectralLine> lines = new ArrayList<SpectralLine>();
         XSAMSParser  xsams = null;
         try {
             xsams = new XSAMSParser(inps); 
             
-        } catch (JAXBException e) {
-          //  logger.info( "JAXBException: "+e.getMessage());
-           // e.printStackTrace();
-            inps.close();
-            throw e;
-        }
+        } 
         catch (Exception e) {
             logger.info( "Exception: "+e.getMessage());
            // e.printStackTrace();
@@ -172,7 +171,7 @@ public class VAMDCLib {
            rlst.addRow(getRow(l, columns));
           }
         
-        return rlst;
+        return (StarTable) rlst;
     }
 
     private ValueInfo getValueInfo(SpectralLine line, String colname, String utype) {
@@ -219,6 +218,7 @@ public class VAMDCLib {
         vinfo.setUnitString(pq.getUnitExpression());
         vinfo.setUCD(pq.getUcd());
         vinfo.setUtype(utype);
+        vinfo.setContentClass(Double.class);
        
     
         return vinfo;
@@ -234,13 +234,14 @@ public class VAMDCLib {
                 row[i]=getQuantityValue(line.getWavelength());
             if (cols[i].getName().equals("element"))
                 row[i]=line.getInitialElement().getElementName();
-            if (cols[i].getName().equals("stage"))
-                row[i]=line.getInitialElement().getIonizationStageRoman();
+            if (cols[i].getName().equals("ion charge"))
+              //  row[i]=line.getInitialElement().getIonizationStageRoman();
+            	row[i]=line.getInitialElement().getIonizationStage();
             if (cols[i].getName().equals("initial energy"))
                 row[i]=getQuantityValue(line.getInitialLevel().getEnergy());
             if (cols[i].getName().equals("final energy"))
                 row[i]=getQuantityValue(line.getFinalLevel().getEnergy());
-            if (cols[i].getName().equals("Einstein A"))
+            if (cols[i].getName().equals("einsteinA"))
                 row[i]=getQuantityValue(line.getEinsteinA());
             if (cols[i].getName().equals("initial level"))
                 row[i]=line.getInitialLevel().getConfiguration();
