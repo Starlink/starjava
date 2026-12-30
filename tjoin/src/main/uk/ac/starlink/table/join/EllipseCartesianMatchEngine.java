@@ -502,7 +502,10 @@ public class EllipseCartesianMatchEngine extends AbstractCartesianMatchEngine {
                 double b = ((Number) tuple[ 3 ]).doubleValue();
                 double theta =
                     thetaReader_.applyAsDouble( ((Number) tuple[ 4 ]) );
-                return new Ellipse( x, y, a, b, theta );
+
+                /* The user-supplied angle is anticlockwise (X towards Y),
+                 * but the Ellipse class geometry has the opposite sense. */
+                return new Ellipse( x, y, a, b, -theta );
             }
             else {
                 return new Ellipse( x, y );
@@ -597,9 +600,10 @@ public class EllipseCartesianMatchEngine extends AbstractCartesianMatchEngine {
      *
      * <p>The two radii are labelled major and minor for convenience -
      * it is permitted for the minor radius to be larger than the major one.
-     * The orientation is measured in the positive (anticlockwise)
+     * The orientation is measured in the negative (clockwise)
      * direction from the X axis to the major radius; note that this
-     * is not the same convention used for a Position Angle on the sky.
+     * is neither the convention used by the match engine's
+     * orientation angle, nor that of a Position Angle on the sky.
      */
     static class Ellipse {
 

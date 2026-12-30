@@ -86,10 +86,16 @@ public class EllipseRegressionTest extends TableTestCase {
             .setValue( "matcher", "2d_ellipse" )
             .setValue( "progress", "none" );
         for ( int imult = 2; imult < 5; imult++ ) {
+
+            /* The THETA_SKY values in this file have the opposite sign to
+             * a position angle (as can be seen by using X_IMAGE, Y_IMAGE,
+             * ALPHA_SKY and DELTA_SKY to transform THETA_IMAGE), and the
+             * pre-calculated results were acquired using the same sense for
+             * the cartesian angles, so use a minus sign for both here. */
             String cartValues = "X_IMAGE Y_IMAGE "
                               + imult + "*A_IMAGE "
                               + imult + "*B_IMAGE "
-                              + "THETA_IMAGE";
+                              + "-1*THETA_IMAGE";
             String arcsecFact = "60*60";
             String skyValues = "ALPHA_SKY DELTA_SKY "
                              + imult + "*" + arcsecFact + "*A_WORLD "
