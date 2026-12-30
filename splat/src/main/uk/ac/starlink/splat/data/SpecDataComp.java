@@ -1381,12 +1381,16 @@ public class SpecDataComp
     {
         if ( coordinateMatching && ( ! spectrum.equals( currentSpec ) ) ) {
 
-            //  Get the current frames of the current spectrum and the target
-            //  one.
+            //  Get copies of the current frames of the current spectrum and
+            //  the target one. The attributes set below control how these are
+            //  aligned, and the frames themselves may be in use by other
+            //  threads, or by other plots of the same spectra.
             ASTJ toASTJ = currentSpec.getAst();
-            Frame to = toASTJ.getRef().getFrame( FrameSet.AST__CURRENT );
+            Frame to = (Frame)
+                toASTJ.getRef().getFrame( FrameSet.AST__CURRENT ).copy();
             ASTJ fromASTJ = spectrum.getAst();
-            Frame from = fromASTJ.getRef().getFrame( FrameSet.AST__CURRENT );
+            Frame from = (Frame)
+                fromASTJ.getRef().getFrame( FrameSet.AST__CURRENT ).copy();
 
             //  Determine if the spectra have SpecFrames and DSBSpecFrames.
             boolean haveSpecFrame = ( toASTJ.isFirstAxisSpecFrame() &&
