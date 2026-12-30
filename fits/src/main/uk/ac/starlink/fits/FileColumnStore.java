@@ -1,9 +1,11 @@
 package uk.ac.starlink.fits;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataInput;
 import java.io.DataOutput;
+import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
@@ -574,6 +576,25 @@ abstract class FileColumnStore implements ColumnStore {
     }
 
     /**
+     * Returns an array suitable for representing missing elements.
+     * Floating point elements are NaN, others are zero or false.
+     *
+     * @param  handler  type-specific handler
+     * @param  size   array length
+     * @return   new array with all elements blank
+     */
+    private static Object createBlankArray( ArrayStorage handler, int size ) {
+        Object array = Array.newInstance( handler.getComponentClass(), size );
+        if ( array instanceof float[] ) {
+            Arrays.fill( (float[]) array, Float.NaN );
+        }
+        else if ( array instanceof double[] ) {
+            Arrays.fill( (double[]) array, Double.NaN );
+        }
+        return array;
+    }
+
+    /**
      * ColumnStore concrete subclass which can store arrays of fixed shape.
      * Type-specific data handling is delegated to a component
      * {@link ArrayStorage} object.
@@ -597,7 +618,7 @@ abstract class FileColumnStore implements ColumnStore {
                    true );
             handler_ = handler;
             size_ = multiply( info.getShape() );
-            buffer_ = Array.newInstance( handler.getComponentClass(), size_ );
+            buffer_ = createBlankArray( handler, size_ );
             setItemShape( info.getShape() );
         } 
 
@@ -653,7 +674,10 @@ abstract class FileColumnStore implements ColumnStore {
             buffer_ = Array.newInstance( handler.getComponentClass(),
                                          blockSize_ );
             byteBuffer_ = new byte[ blockSize_ * handler.getTypeBytes() ];
-            blankBuffer_ = byteBuffer_.clone();
+            ByteArrayOutputStream blankOut = new ByteArrayOutputStream();
+            handler.writeArray( createBlankArray( handler, blockSize_ ),
+                                new DataOutputStream( blankOut ) );
+            blankBuffer_ = blankOut.toByteArray();
         }
 
         protected void storeValue( Object value, DataOutput out )

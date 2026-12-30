@@ -500,6 +500,35 @@ class MrtReader implements RowSequence {
     }
 
     /**
+     * Returns a test for whether a trimmed cell matches a declared null
+     * representation.  If the null representation is a number, the cell
+     * has to have the same numeric value: "?=0" does not match 0.53.
+     *
+     * @param  blankTxt   null representation, not null
+     * @return  test for blankness
+     */
+    private static Predicate<String> createBlankTest( String blankTxt ) {
+        final double blankVal;
+        try {
+            blankVal = Double.parseDouble( blankTxt );
+        }
+        catch ( NumberFormatException e ) {
+            return txt -> txt.startsWith( blankTxt );
+        }
+        return txt -> {
+            if ( txt.equals( blankTxt ) ) {
+                return true;
+            }
+            try {
+                return Double.parseDouble( txt ) == blankVal;
+            }
+            catch ( NumberFormatException e ) {
+                return false;
+            }
+        };
+    }
+
+    /**
      * Aggregates description text and a null value representation.
      */
     private static class ParsedExplanation {
@@ -606,7 +635,7 @@ class MrtReader implements RowSequence {
 
             /* If there is a null representation, test for that. */
             if ( blankTxt != null ) {
-                isBlank_ = txt -> txt.startsWith( blankTxt );
+                isBlank_ = createBlankTest( blankTxt );
             }
 
             /* If the field is longer than one character, take a sequence
@@ -633,12 +662,16 @@ class MrtReader implements RowSequence {
          * @throws  RuntimeException if the field content is not as expected
          */
         T readCell( String line ) {
-            if ( line.length() >= iEnd0_ ) {
+
+            /* The end of the line may be missing if trailing blanks
+             * have been stripped. */
+            int iEnd = Math.min( iEnd0_, line.length() );
+            if ( iEnd > iStart0_ ) {
                 int is = iStart0_;
-                while ( is < iEnd0_ && line.charAt( is ) == ' ' ) {
+                while ( is < iEnd && line.charAt( is ) == ' ' ) {
                     is++;
                 }
-                int ie = iEnd0_;
+                int ie = iEnd;
                 while ( ie > is && line.charAt( ie - 1 ) == ' ' ) {
                     ie--;
                 }
@@ -666,7 +699,9 @@ class MrtReader implements RowSequence {
          * @return   text field value
          */
         String cellText( String line ) {
-            return line.subSequence( iStart0_, iEnd0_ ).toString();
+            int leng = line.length();
+            return line.substring( Math.min( iStart0_, leng ),
+                                   Math.min( iEnd0_, leng ) );
         }
     }
 }

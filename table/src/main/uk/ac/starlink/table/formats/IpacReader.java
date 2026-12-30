@@ -118,7 +118,9 @@ class IpacReader implements RowSequence {
     }
 
     public boolean next() throws IOException {
-        dataLine_ = lseq_.nextLine();
+        do {
+            dataLine_ = lseq_.nextLine();
+        } while ( dataLine_ != null && dataLine_.trim().length() == 0 );
         dataTokens_ = null;
         return dataLine_ != null;
     }
@@ -168,11 +170,27 @@ class IpacReader implements RowSequence {
         String[] tokens = new String[ ends_.length ];
         for ( int icol = 0; icol < tokens.length; icol++ ) {
             String token = line.substring( ipos, ends_[ icol ] - 1 );
-            token = token.replace( '-', ' ' ).trim();
+            token = unpad( token );
             tokens[ icol ] = token;
             ipos = ends_[ icol ];
         }
         return tokens;
+    }
+
+    /**
+     * Removes padding from a header token.
+     * Header fields may be padded with minus signs as well as spaces,
+     * but minus signs that belong to the content, as in null value "-99"
+     * or unit "km s-1", have to be retained.
+     *
+     * @param  token  header token
+     * @return   token without padding
+     */
+    private static String unpad( String token ) {
+        token = token.replaceAll( "[- ]+$", "" ).trim();
+        return token.matches( "-[.]?[0-9].*" )
+             ? token
+             : token.replaceAll( "^[- ]+", "" );
     }
 
     /**
@@ -186,8 +204,9 @@ class IpacReader implements RowSequence {
         String[] tokens = tokens_;
         int leng = line.length();
         for ( int icol = 0; icol < tokens.length; icol++ ) {
-            tokens[ icol ] = 
-                line.substring( ipos, Math.min( ends_[ icol ], leng ) ).trim();
+            tokens[ icol ] = ipos < leng
+                ? line.substring( ipos, Math.min( ends_[ icol ], leng ) ).trim()
+                : "";
             ipos = ends_[ icol ];
         }
         return tokens;
