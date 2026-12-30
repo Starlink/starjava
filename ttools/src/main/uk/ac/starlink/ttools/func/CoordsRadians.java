@@ -661,18 +661,7 @@ public class CoordsRadians {
     private static class SexFormat {
 
         private boolean useSign;
-        private int sf1;
         private int dp3;
-        private char[] buf;
-
-        private static SexFormat[] hmsFormats = new SexFormat[ 0 ];
-        private static SexFormat[] dmsFormats = new SexFormat[ 0 ];
-        private static char[] digits0 =
-             new char[] { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', };
-        private static char[] digitsLeading =
-             new char[] { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', };
-        private static char[] digitsMinus = 
-             new char[] { '-', '1', '2', '3', '4', '5', '6', '7', '8', '9', };
                               
         /**
          * Constructs a new formatter with a given number of decimal places.
@@ -688,8 +677,6 @@ public class CoordsRadians {
             if ( dp3 < 0 ) {
                 throw new IllegalArgumentException();
             }
-            buf = new char[ ( useSign ? 1 : 0 ) + 2 + 6 + 
-                            ( ( dp3 > 0 ) ? 1 : 0 ) + dp3 ];
         }
 
         /**
@@ -709,28 +696,36 @@ public class CoordsRadians {
             if ( Double.isNaN( f3 ) ) {
                 return null;
             }
-            int f3i = (int) f3;
-            int pos = 0;
+            StringBuilder sbuf = new StringBuilder( 12 + dp3 );
             if ( useSign ) {
-                char sgnChar = positive ? '+' : '-';
-                buf[ pos++ ] = sgnChar;
+                sbuf.append( positive ? '+' : '-' );
             }
-            buf[ pos++ ] = digitsLeading[ ( f1 / 10 ) % 10 ];
-            buf[ pos++ ] = digits0[ f1 % 10 ];
-            buf[ pos++ ] = ':';
-            buf[ pos++ ] = digits0[ ( f2 / 10 ) % 10 ];
-            buf[ pos++ ] = digits0[ f2 % 10 ];
-            buf[ pos++ ] = ':';
-            buf[ pos++ ] = digits0[ ( f3i / 10 ) % 10 ];
-            buf[ pos++ ] = digits0[ f3i % 10 ];
+            appendInt2( sbuf, f1 );
+            sbuf.append( ':' );
+            appendInt2( sbuf, f2 );
+            sbuf.append( ':' );
+            appendInt2( sbuf, (int) f3 );
             if ( dp3 > 0 ) {
-                buf[ pos++ ] = '.';
+                sbuf.append( '.' );
                 for ( int i = 0; i < dp3; i++ ) {
                     f3 = f3 * 10.0;
-                    buf[ pos++ ] = digits0[ ( (int) f3 ) % 10 ];
+                    sbuf.append( (char) ( '0' + ( (long) f3 ) % 10 ) );
                 }
             }
-            return new String( buf );
+            return sbuf.toString();
+        }
+
+        /**
+         * Appends an integer using at least two digits.
+         *
+         * @param  sbuf  destination buffer
+         * @param  ival  non-negative integer
+         */
+        private static void appendInt2( StringBuilder sbuf, int ival ) {
+            if ( ival < 10 ) {
+                sbuf.append( '0' );
+            }
+            sbuf.append( ival );
         }
 
         /**
@@ -738,17 +733,10 @@ public class CoordsRadians {
          * places.
          * 
          * @param  dp  number of decimal places in seconds field
-         * @return  formatter, not necessarily a new one
+         * @return  formatter
          */
         public static SexFormat getHmsFormat( int dp ) {
-            int nf = hmsFormats.length;
-            if ( dp >= nf ) {
-                hmsFormats = new SexFormat[ dp + 1 ];
-                for ( int i = 0; i <= dp; i++ ) {
-                    hmsFormats[ i ] = new SexFormat( false, i );
-                }
-            }
-            return hmsFormats[ dp ];
+            return new SexFormat( false, dp );
         }
 
         /**
@@ -756,17 +744,10 @@ public class CoordsRadians {
          * places.
          *
          * @param  dp  number of decimal places in seconds field
-         * @return  formatter, not necessarily a new one
+         * @return  formatter
          */
         public static SexFormat getDmsFormat( int dp ) {
-            int nf = dmsFormats.length;
-            if ( dp >= nf ) {
-                dmsFormats = new SexFormat[ dp + 1 ];
-                for ( int i = 0; i <= dp; i++ ) {
-                    dmsFormats[ i ] = new SexFormat( true, i );
-                }
-            }
-            return dmsFormats[ dp ];
+            return new SexFormat( true, dp );
         }
     }
 }
