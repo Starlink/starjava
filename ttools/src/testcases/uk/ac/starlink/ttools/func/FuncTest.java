@@ -1080,6 +1080,20 @@ public class FuncTest extends TestCase {
         assertEquals( "-90:00:00.000", CoordsDegrees.degreesToDms( -90, 3 ) );
     }
 
+    public void testSkyPolygon() {
+
+        // Edges running along a meridian must not count as crossings.
+        double[] box = { 10,-5, 20,-5, 20,5, 10,5 };
+        assertTrue( Sky.inSkyPolygon( 15, 0, box ) );
+        assertTrue( ! Sky.inSkyPolygon( 5, 0, box ) );
+        assertTrue( ! Sky.inSkyPolygon( 200, 50, box ) );
+        assertTrue( ! Sky.inSkyPolygon( 15, Double.NaN, box ) );
+        double[] tri = { 10,-6, 10,2, 20,30 };
+        assertTrue( Sky.inSkyPolygon( 12, 2, tri ) );
+        assertTrue( ! Sky.inSkyPolygon( 8, 2, tri ) );
+        assertTrue( ! Sky.inSkyPolygon( 200, 2, tri ) );
+    }
+
     public void testShapes() {
         assertTrue( Shapes.isInside(0.5,0.5, 0,0, 0,1, 1,1, 1,0) );
         assertFalse( Shapes.isInside(0,0, Arrays.array(10,20, 20,20, 20,10)) );

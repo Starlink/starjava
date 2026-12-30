@@ -201,6 +201,11 @@ public class Sky {
             return false;
         }
 
+        /* Return false for a blank position. */
+        if ( Double.isNaN( lon0 ) || Double.isNaN( lat0 ) ) {
+            return false;
+        }
+
         /* Initialise variables. */
         int ncN = 0;
         int ncS = 0;
@@ -228,10 +233,11 @@ public class Sky {
              * take you across the polygon boundary. */
             double dlonAB = lonB - lonA;
             if ( dlonAB != 0 &&
-                 Math.abs( dlonAB ) < 180 ? ( lonA <= lon0 && lon0 < lonB ||
-                                              lonB <= lon0 && lon0 < lonA )
-                                          : ( lon0 < lonA && lon0 < lonB ||
-                                              lon0 >= lonA && lon0 >= lonB ) ) {
+                 ( Math.abs( dlonAB ) < 180
+                       ? ( lonA <= lon0 && lon0 < lonB ||
+                           lonB <= lon0 && lon0 < lonA )
+                       : ( lon0 < lonA && lon0 < lonB ||
+                           lon0 >= lonA && lon0 >= lonB ) ) ) {
 
                 /* For each edge that crosses the test longitude, count
                  * whether it does so above or below the test latitude. */
