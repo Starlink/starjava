@@ -83,6 +83,79 @@ public class SpecDataCompTest
         update( plots );
     }
 
+    /** One plot updated by several threads. */
+    public void testPlotSharedByThreads()
+        throws Exception
+    {
+        SpecDataComp plot = plot();
+        List<SpecDataComp> plots = new ArrayList<SpecDataComp>();
+        for ( int i = 0; i < NTHREAD; i++ ) {
+            plots.add( plot );
+        }
+        update( plots );
+    }
+
+    /**
+     * A change of how to align that arrives while the spectra are being
+     * aligned is acted on the next time.
+     */
+    public void testChangeWhileAligning()
+        throws SplatException
+    {
+        final int[] naligned = new int[ 1 ];
+        SpecDataComp plot = new SpecDataComp( ghz ) {
+            protected void generateMapping( SpecData spectrum )
+                throws SplatException
+            {
+                super.generateMapping( spectrum );
+                if ( spectrum == mhz && naligned[ 0 ]++ == 0 ) {
+                    regenerate();
+                }
+            }
+        };
+        plot.setCoordinateMatching( true );
+        plot.setDataUnitsMatching( true );
+        plot.add( mhz );
+        checkRange( plot.getAutoRange() );
+        assertEquals( 1, naligned[ 0 ] );
+        checkRange( plot.getAutoRange() );
+        assertEquals( 2, naligned[ 0 ] );
+        checkRange( plot.getAutoRange() );
+        assertEquals( 2, naligned[ 0 ] );
+    }
+
+    /** Spectra that could not be aligned are tried again the next time. */
+    public void testFailureToAlign()
+        throws SplatException
+    {
+        final int[] nfailed = new int[ 1 ];
+        SpecDataComp plot = new SpecDataComp( ghz ) {
+            protected void generateMapping( SpecData spectrum )
+                throws SplatException
+            {
+                if ( spectrum == mhz && nfailed[ 0 ] < 2 ) {
+                    nfailed[ 0 ]++;
+                    throw new SplatException( "not aligned" );
+                }
+                super.generateMapping( spectrum );
+            }
+        };
+        plot.setCoordinateMatching( true );
+        plot.setDataUnitsMatching( true );
+        plot.add( mhz );
+        for ( int i = 1; i <= 2; i++ ) {
+            try {
+                plot.getAutoRange();
+                fail( "No failure" );
+            }
+            catch ( SplatException e ) {
+                assertEquals( "not aligned", e.getMessage() );
+                assertEquals( i, nfailed[ 0 ] );
+            }
+        }
+        checkRange( plot.getAutoRange() );
+    }
+
     /**
      * Aligns the spectra of each plot many times, all plots at once with a
      * thread for each, and checks the limits found every time.
