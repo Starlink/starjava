@@ -40,7 +40,28 @@ class BitDecoder extends NumericDecoder {
             b = b << 1;
             ibit--;
         }
-        return result;
+        return packageArray( result );
+    }
+
+    /**
+     * The TABLEDATA representation of a bit array is a sequence of
+     * "0" and "1" characters; separators are optional.
+     */
+    @Override
+    public Object decodeString( String txt ) {
+        StringBuilder sbuf = new StringBuilder();
+        for ( int i = 0; i < txt.length(); i++ ) {
+            char c = txt.charAt( i );
+            if ( ! Character.isWhitespace( c ) ) {
+                sbuf.append( c );
+            }
+        }
+        int nbit = sbuf.length();
+        boolean[] result = new boolean[ numCells( nbit ) ];
+        for ( int i = 0; i < Math.min( nbit, result.length ); i++ ) {
+            result[ i ] = sbuf.charAt( i ) == '1';
+        }
+        return packageArray( result );
     }
 
     @Override
@@ -70,6 +91,15 @@ class BitDecoder extends NumericDecoder {
 
     static BitDecoder createScalarBitDecoder() {
         return new BitDecoder( Boolean.class, SCALAR_SIZE ) {
+            /**
+             * A single bit should be the most significant one of its byte
+             * with zero padding, but astropy (at least up to v8.0)
+             * writes 0x08 for true, so accept any non-zero byte.
+             */
+            @Override
+            public Object decodeStream( DataInput strm ) throws IOException {
+                return Boolean.valueOf( strm.readByte() != 0 );
+            }
             Object packageArray( Object array ) {
                 boolean[] arr = (boolean[]) array;
                 return isNull( arr, 0 ) ? null : Boolean.valueOf( arr[ 0 ] );
