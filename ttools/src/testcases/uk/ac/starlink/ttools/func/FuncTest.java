@@ -1094,6 +1094,15 @@ public class FuncTest extends TestCase {
         assertTrue( ! Sky.inSkyPolygon( 200, 2, tri ) );
     }
 
+    public void testMidLon() {
+        assertEquals( 203.75, Sky.midLon( 204.0, 203.5 ), 1e-12 );
+        assertEquals( 0.5, Sky.midLon( 2, 359 ), 1e-12 );
+        assertEquals( -5, Sky.midLon( 10, 340 ), 1e-12 );
+        assertEquals( 180, Math.abs( Sky.midLon( -170, 170 ) ), 1e-12 );
+        assertEquals( 179, Math.abs( Sky.midLon( -171, 173 ) ), 1e-12 );
+        assertEquals( -170, Sky.midLon( 190, -170 ), 1e-12 );
+    }
+
     public void testShapes() {
         assertTrue( Shapes.isInside(0.5,0.5, 0,0, 0,1, 1,1, 1,0) );
         assertFalse( Shapes.isInside(0,0, Arrays.array(10,20, 20,20, 20,10)) );

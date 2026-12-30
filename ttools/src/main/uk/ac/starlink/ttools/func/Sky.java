@@ -58,10 +58,11 @@ public class Sky {
             return 0.5 * ( lon1 + lon2 );
         }
         else {
-            double lon1a = ( ( lon1 + 180 ) % 360 ) - 180;
-            double lon2a = ( ( lon2 + 180 ) % 360 ) - 180;
-            assert Math.abs( lon2a - lon1a ) < 180;
-            return 0.5 * ( lon1a + lon2a );
+
+            /* Get the offset from lon1 to lon2 in the range -180..180. */
+            double dlon = Math.IEEEremainder( lon2 - lon1, 360 );
+            double lon1a = Math.IEEEremainder( lon1, 360 );
+            return Math.IEEEremainder( lon1a + 0.5 * dlon, 360 );
         }
     }
 
