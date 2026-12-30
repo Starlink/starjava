@@ -1077,6 +1077,22 @@ public class FuncTest extends TestCase {
                       -CoordsDegrees.dmsToDegrees( "-0d0m1s" ) );
 
         assertEquals( "+45:00:00", CoordsDegrees.degreesToDms( 45 ) );
+        assertEquals( "+123:30:00", CoordsDegrees.degreesToDms( 123.5 ) );
+        assertEquals( "-359:30:00.0", CoordsDegrees.degreesToDms( -359.5, 1 ) );
+        assertTrue( CoordsDegrees.degreesToDms( 10.0083, 9 )
+                                 .startsWith( "+10:00:29.88000000" ) );
+        java.util.Set<String> badSet =
+            new java.util.concurrent.ConcurrentSkipListSet<>();
+        java.util.stream.IntStream.range( 0, 100000 ).parallel()
+            .forEach( i -> {
+                double deg = i % 360;
+                String hms = CoordsDegrees.degreesToHms( deg, 3 );
+                if ( Math.abs( CoordsDegrees.hmsToDegrees( hms ) - deg )
+                     > 1e-5 ) {
+                    badSet.add( deg + "->" + hms );
+                }
+            } );
+        assertEquals( java.util.Collections.emptySet(), badSet );
         assertEquals( "-90:00:00.000", CoordsDegrees.degreesToDms( -90, 3 ) );
     }
 
