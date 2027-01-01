@@ -10,6 +10,7 @@
 package uk.ac.starlink.splat.data;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
 import java.util.HashMap;
 import javax.swing.ComboBoxModel;
@@ -135,13 +136,13 @@ public class SpecDataComp
      * the various spectral and data coordinate systems of the spectra. The
      * indices of these are the SpecData objects.
      */
-    protected Map mappings = new HashMap();
+    protected Map mappings = Collections.synchronizedMap( new HashMap() );
 
     /**
      * Whether to re-generate all the mappings for converting to the
      * coordinates of the current spectrum.
      */
-    private boolean regenerateMappings = true;
+    private volatile boolean regenerateMappings = true;
 
     /**
      * Whether line identifier spectra should track the position of the
@@ -270,10 +271,11 @@ public class SpecDataComp
     {
         //  If sideband matching state is changed we may need to generate
         //  the mappings between the current spectrum and all the others.
-        if ( sidebandMatching != this.sidebandMatching ) {
+        boolean changed = ( sidebandMatching != this.sidebandMatching );
+        this.sidebandMatching = sidebandMatching;
+        if ( changed ) {
             regenerateMappings = true;
         }
-        this.sidebandMatching = sidebandMatching;
     }
 
     /**
@@ -291,10 +293,11 @@ public class SpecDataComp
     {
         //  If offset matching state is changed we may need to generate
         //  the mappings between the current spectrum and all the others.
-        if ( offsetMatching != this.offsetMatching ) {
+        boolean changed = ( offsetMatching != this.offsetMatching );
+        this.offsetMatching = offsetMatching;
+        if ( changed ) {
             regenerateMappings = true;
         }
-        this.offsetMatching = offsetMatching;
     }
 
     /**
@@ -313,10 +316,11 @@ public class SpecDataComp
     {
         //  If is changed we may need to generate the mappings between the
         //  current spectrum and all the others.
-        if ( baseSystemMatching != this.baseSystemMatching ) {
+        boolean changed = ( baseSystemMatching != this.baseSystemMatching );
+        this.baseSystemMatching = baseSystemMatching;
+        if ( changed ) {
             regenerateMappings = true;
         }
-        this.baseSystemMatching = baseSystemMatching;
     }
 
     /**
@@ -1361,18 +1365,30 @@ public class SpecDataComp
 
     /**
      * When necessary re-generate the Mappings that match from the current
-     * spectrum to all the other spectra.
+     * spectrum to all the other spectra. A thread that calls this while
+     * another is generating them waits for the new Mappings.
      */
-    protected void regenerateMappings()
+    protected synchronized void regenerateMappings()
         throws SplatException
     {
         if ( coordinateMatching && regenerateMappings && ( spectra.size() > 1 ) ) {
-            SpecData spectrum = null;
-            for ( int i = 0; i < spectra.size(); i++ ) {
-                spectrum = (SpecData)spectra.get( i );
-                generateMapping( spectrum );
-            }
+            //  Cleared before starting, so that a request made by another
+            //  thread from now on is kept for the next call.
             regenerateMappings = false;
+            boolean generated = false;
+            try {
+                SpecData spectrum = null;
+                for ( int i = 0; i < spectra.size(); i++ ) {
+                    spectrum = (SpecData)spectra.get( i );
+                    generateMapping( spectrum );
+                }
+                generated = true;
+            }
+            finally {
+                if ( ! generated ) {
+                    regenerateMappings = true;
+                }
+            }
         }
     }
 
@@ -1381,12 +1397,16 @@ public class SpecDataComp
     {
         if ( coordinateMatching && ( ! spectrum.equals( currentSpec ) ) ) {
 
-            //  Get the current frames of the current spectrum and the target
-            //  one.
+            //  Get copies of the current frames of the current spectrum and
+            //  the target one. The attributes set below control how these are
+            //  aligned, and the frames themselves may be in use by other
+            //  threads, or by other plots of the same spectra.
             ASTJ toASTJ = currentSpec.getAst();
-            Frame to = toASTJ.getRef().getFrame( FrameSet.AST__CURRENT );
+            Frame to = (Frame)
+                toASTJ.getRef().getFrame( FrameSet.AST__CURRENT ).copy();
             ASTJ fromASTJ = spectrum.getAst();
-            Frame from = fromASTJ.getRef().getFrame( FrameSet.AST__CURRENT );
+            Frame from = (Frame)
+                fromASTJ.getRef().getFrame( FrameSet.AST__CURRENT ).copy();
 
             //  Determine if the spectra have SpecFrames and DSBSpecFrames.
             boolean haveSpecFrame = ( toASTJ.isFirstAxisSpecFrame() &&
